@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -90,7 +91,7 @@ def topbar(manifest):
 </header>'''
 
 
-def render(manifest, slug, meta, fragment):
+def render(manifest, slug, meta, fragment, theme_version):
     s = manifest["site"]
     title = meta["title"]
     description = plain(fragment)[:260]
@@ -106,7 +107,7 @@ def render(manifest, slug, meta, fragment):
 <meta property="og:title" content="{html.escape(title, quote=True)} · {html.escape(s["title"], quote=True)}">
 <meta property="og:description" content="{html.escape(description, quote=True)}">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v={theme_version}">
 </head><body data-base="">
 {topbar(manifest)}
 <div class="layout">
@@ -124,7 +125,7 @@ def render(manifest, slug, meta, fragment):
 </footer>
 <script src="data/search-index.js"></script>
 <script src="assets/app.js"></script>
-<script src="assets/orbs.js"></script>
+<script src="assets/orbs.js?v={theme_version}"></script>
 </body></html>
 '''
 
@@ -223,6 +224,9 @@ def main():
     shutil.copytree(STATIC, out, dirs_exist_ok=True)
     (out / "data").mkdir(exist_ok=True)
     (out / ".nojekyll").write_text("", encoding="utf-8")
+    theme_version = hashlib.sha256(
+        (out / "assets/style.css").read_bytes() + (out / "assets/orbs.js").read_bytes()
+    ).hexdigest()[:12]
 
     search = []
     for slug, meta in pages.items():
@@ -231,7 +235,7 @@ def main():
             raise SystemExit(f"missing content fragment: {src}")
         fragment = src.read_text(encoding="utf-8")
         dst = out / ("index.html" if slug == "index" else f"{slug}.html")
-        dst.write_text(render(manifest, slug, meta, fragment), encoding="utf-8")
+        dst.write_text(render(manifest, slug, meta, fragment, theme_version), encoding="utf-8")
         search.extend(section_index(fragment, slug, meta["title"], meta["section"].lower()))
 
     compact_index = json.dumps(search, ensure_ascii=False, separators=(",", ":"))
