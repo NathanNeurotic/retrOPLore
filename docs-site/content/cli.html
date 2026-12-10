@@ -14,7 +14,7 @@
 <tr><td><code>-mc0=&lt;path&gt;</code></td><td>Empty</td><td>Slot 0 VMC image on the active <code>-bsd=</code> device (max 255 bytes).</td></tr>
 <tr><td><code>-mc1=&lt;path&gt;</code></td><td>Empty</td><td>Slot 1 VMC image on the active <code>-bsd=</code> device (max 255 bytes).</td></tr>
 <tr><td><code>-logo</code></td><td>Off</td><td>Prepends <code>rom0:PS2LOGO</code> before game ELF (<code>093plus</code> only).</td></tr>
-<tr><td><code>-dbc</code></td><td>Off</td><td>Enables EE core debug colors and 1.5s blue screen on fatal bootstrap error.</td></tr>
+<tr><td><code>-dbc</code></td><td>Off</td><td>Enables EE core debug colors and 1.5s red screen (<code>0x0000FF</code>) on fatal bootstrap error.</td></tr>
 <tr><td><code>-exit=&lt;path&gt;</code></td><td><code>Browser</code></td><td>IGR exit ELF path (max 63 bytes). <code>Browser</code> exits to OSDSYS.</td></tr>
 <tr><td><code>-lba=&lt;lba0&gt;[,...]</code></td><td>None</td><td>1..10 comma-separated 32-bit LBAs (decimal or <code>0x</code> hex). ATA accepts max 1.</td></tr>
 <tr><td><code>-lba48=0|1</code></td><td>Auto-probed</td><td>Forces 28-bit (<code>0</code>) or 48-bit (<code>1</code>) ATA LBA mode.</td></tr>
@@ -66,7 +66,7 @@
 </ul>
 
 <h2 id="caveats">Verified CLI caveats</h2>
-<div class="callout warn"><div class="h">Important Behavior Notes</div>
+<div class="callout amber"><div class="h">Important Behavior Notes</div>
 <ul>
 <li><b><code>-dma=</code> parser vs runtime:</b> <code>cli.c</code> validates <code>mdma0..2</code> and <code>udma0..4</code>, yet <code>resolve_hdd.c</code> does not bundle <code>xhdd.irx</code> ATAD pre-init or issue <code>HDIOC_SETMODE</code>, and <code>cdvdman_settings_hdd</code> has no DMA field.</li>
 <li><b><code>-logo</code> core split:</b> Supported on <code>093plus</code>; warns and is ignored on <code>093</code>.</li>

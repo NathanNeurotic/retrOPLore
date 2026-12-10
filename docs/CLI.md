@@ -15,7 +15,7 @@
 | `-mc0=<path>` | Empty | Slot 0 VMC image on the active `-bsd=` device (max 255 bytes) |
 | `-mc1=<path>` | Empty | Slot 1 VMC image on the active `-bsd=` device (max 255 bytes) |
 | `-logo` | Off | Boot `rom0:PS2LOGO` before game ELF (`093plus` only) |
-| `-dbc` | Off | Enable EE core debug colors and 1.5s blue screen on fatal bootstrap error |
+| `-dbc` | Off | Enable EE core debug colors and 1.5s red screen (`0x0000FF`) on fatal bootstrap error |
 | `-exit=<path>` | `Browser` | In-Game Reset (IGR) exit ELF path (max 63 bytes) |
 | `-lba=<lba0>[,...]` | None | Pre-resolved 32-bit LBA(s): 1..10 on USB, max 1 on ATA |
 | `-lba48=0\|1` | Auto-probed | Force 28-bit (`0`) or 48-bit (`1`) ATA LBA mode |
@@ -115,7 +115,7 @@ Compatibility mode bitmask composed of digits `1` through `8` (order-independent
 Prepends `rom0:PS2LOGO` before the game ELF in `ee_core` `argv` on `-core=093plus`. On `-core=093`, `-logo` prints a warning and is ignored.
 
 ### `-dbc`
-Enables debug screen colors in `ee_core` (`DisableDebug = 0`). During bootstrap, if a fatal error occurs with `-dbc` set, `retrOPLore` sets `GS_BGCOLOUR` (`0x120000E0`) to `0x0000FF` for ~1.5 seconds (`15 * 100000` us), prints `[ps2rig] exit=1`, and returns `1`.
+Enables debug screen colors in `ee_core` (`DisableDebug = 0`). During bootstrap, if a fatal error occurs with `-dbc` set, `retrOPLore` sets `GS_BGCOLOUR` (`0x120000E0`) to red (`0x0000FF`) for ~1.5 seconds (`15 * 100000` us), prints `[ps2rig] exit=1`, and returns `1`.
 
 ### `-exit=<path>`
 Sets the ELF path executed on IGR (`Browser` by default, max 63 bytes). Passing `Browser` clears `ExitPath` in `ee_core` so IGR returns to the PS2 Browser / OSDSYS.

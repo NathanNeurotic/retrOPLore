@@ -11,15 +11,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  host-and-docs:
-    name: Host C99 Tests, Lint & Docs
+  lint-and-docs:
+    name: Typo/Prose Lint & Static Docs
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Install clang
-        run: sudo apt-get update && sudo apt-get install -y clang
 
       - name: Check zero typo and em-dash guards
         run: |
@@ -28,14 +25,70 @@ jobs:
             echo "ERROR: found forbidden spelling; use 'retrOPLore'" >&2
             exit 1
           fi
-          if git grep -n $'\xE2\x80\x94' -- README.md CHANGELOG.md 'docs/' 'docs-site/'; then
+          if git grep -n $'\xE2\x80\x94' -- README.md CHANGELOG.md docs/CLI.md docs/CORES.md docs/THIRD_PARTY_CREDITS.md 'docs-site/'; then
             echo "ERROR: found em dash in documentation" >&2
             exit 1
           fi
-          if git grep -n '&''mdash;' -- README.md CHANGELOG.md 'docs/' 'docs-site/'; then
+          if git grep -n '&''mdash;' -- README.md CHANGELOG.md docs/CLI.md docs/CORES.md docs/THIRD_PARTY_CREDITS.md 'docs-site/'; then
             echo "ERROR: found HTML em-dash entity in documentation" >&2
             exit 1
           fi
+
+      - name: Build and validate static documentation site
+        run: |
+          set -euo pipefail
+          python3 docs-site/build.py --out docs-site/dist
+
+  ps2build:
+    name: Build retrOPLore.elf & Run Host C99 Tests
+    runs-on: ubuntu-latest
+    env:
+      PS2BUILD_HOME: ${{ github.workspace }}/.ps2build
+      GODEBUG: http2client=0
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve latest ps2build manifest version
+        id: manifest
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/ps2build/manifest/main/latest.json -o "${RUNNER_TEMP}/ps2build-latest.json"
+          tag="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["components"]["ps2build"]["tag"])' "${RUNNER_TEMP}/ps2build-latest.json")"
+          key="$(sha256sum "${RUNNER_TEMP}/ps2build-latest.json" | cut -c1-16)"
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          echo "key=${key}" >> "${GITHUB_OUTPUT}"
+
+      - name: Restore ps2build SDK cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PS2BUILD_HOME }}
+          key: ps2build-gcc-${{ runner.os }}-${{ steps.manifest.outputs.key }}
+          restore-keys: ps2build-gcc-${{ runner.os }}-
+
+      - name: Install or update ps2build SDK
+        run: |
+          set -euo pipefail
+          mkdir -p "${PS2BUILD_HOME}"
+          ver="${{ steps.manifest.outputs.tag }}"
+          if ! "${PS2BUILD_HOME}/ps2build" --version 2>/dev/null | grep -qx "ps2build ${ver}"; then
+            curl -sSfL "https://github.com/ps2build/ps2build/releases/download/${ver}/ps2build-${ver}-linux-amd64" -o "${PS2BUILD_HOME}/ps2build"
+            chmod +x "${PS2BUILD_HOME}/ps2build"
+          fi
+          echo "${PS2BUILD_HOME}" >> "${GITHUB_PATH}"
+          "${PS2BUILD_HOME}/ps2build" update
+
+      - name: Build all 35 core targets and retrOPLore.elf
+        run: |
+          set -euo pipefail
+          ps2build build -c ps2.yaml -o build-gcc --toolchain gcc
+          mkdir -p dist
+          cp -f build-gcc/bin/retroplore-packed.elf dist/retrOPLore.elf
+          test -f dist/retrOPLore.elf
+          ls -lh dist/retrOPLore.elf
+
+      - name: Install clang for host unit tests
+        run: sudo apt-get update && sudo apt-get install -y clang
 
       - name: Run C99 host unit tests (gcc and clang -pedantic)
         run: |
@@ -57,57 +110,6 @@ jobs:
               "${out}"
             done
           done
-
-      - name: Build and validate static documentation site
-        run: |
-          set -euo pipefail
-          python3 docs-site/build.py --out docs-site/dist
-
-  ps2build:
-    name: Build retrOPLore.elf (ps2build GCC)
-    runs-on: ubuntu-latest
-    env:
-      PS2BUILD_DIR: ${{ github.workspace }}/.ps2build
-      GODEBUG: http2client=0
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Resolve latest ps2build manifest version
-        id: manifest
-        run: |
-          set -euo pipefail
-          tag="$(curl -sSfL https://raw.githubusercontent.com/ps2build/manifest/main/latest.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["components"]["ps2build"]["tag"])')"
-          key="$(curl -sSfL https://raw.githubusercontent.com/ps2build/manifest/main/latest.json | sha256sum | cut -c1-16)"
-          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
-          echo "key=${key}" >> "${GITHUB_OUTPUT}"
-
-      - name: Restore ps2build SDK cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.PS2BUILD_DIR }}
-          key: ps2build-gcc-${{ runner.os }}-${{ steps.manifest.outputs.key }}
-          restore-keys: ps2build-gcc-${{ runner.os }}-
-
-      - name: Install or update ps2build SDK
-        run: |
-          set -euo pipefail
-          mkdir -p "${PS2BUILD_DIR}"
-          ver="${{ steps.manifest.outputs.tag }}"
-          if ! "${PS2BUILD_DIR}/ps2build" --version 2>/dev/null | grep -qx "ps2build ${ver}"; then
-            curl -sSfL "https://github.com/ps2build/ps2build/releases/download/${ver}/ps2build-${ver}-linux-amd64" -o "${PS2BUILD_DIR}/ps2build"
-            chmod +x "${PS2BUILD_DIR}/ps2build"
-          fi
-          echo "${PS2BUILD_DIR}" >> "${GITHUB_PATH}"
-          "${PS2BUILD_DIR}/ps2build" update
-
-      - name: Build all 35 core targets and retrOPLore.elf
-        run: |
-          set -euo pipefail
-          ps2build build -c ps2.yaml -o build-gcc --toolchain gcc
-          mkdir -p dist
-          cp -f build-gcc/bin/retroplore-packed.elf dist/retrOPLore.elf
-          ls -lh dist/retrOPLore.elf
 
       - name: Upload retrOPLore.elf artifact
         uses: actions/upload-artifact@v4

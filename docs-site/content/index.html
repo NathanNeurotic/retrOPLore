@@ -6,7 +6,7 @@
 <div class="btn-row"><a class="btn" href="getting-started.html">Getting Started</a><a class="btn ghost" href="cli.html">CLI Reference</a></div>
 </div>
 
-<div class="callout warn"><div class="h">Pending Hardware Verification</div><code>retrOPLore.elf</code> (390,336 bytes packed with <code>ps2pack</code>) compiles cleanly under <code>ps2build</code> GCC and passes all 30 C99 host unit tests (4 suites under both <code>gcc</code> and <code>clang -pedantic -std=c99</code>). Physical PlayStation 2 console testing has not run yet.</div>
+<div class="callout amber"><div class="h">Pending Hardware Verification</div><code>retrOPLore.elf</code> (390,336 bytes packed with <code>ps2pack</code>) compiles cleanly under <code>ps2build</code> GCC and passes all 30 C99 host unit tests (4 suites under both <code>gcc</code> and <code>clang -pedantic -std=c99</code>). Physical PlayStation 2 console testing has not run yet.</div>
 
 <h2 id="why-retroplore">Why retrOPLore exists</h2>
 <p>Modern Open PS2 Loader (v1.1.0+ and <a href="https://github.com/NathanNeurotic/RiptOPL" target="_blank" rel="noopener">RiptOPL</a>) relocated <code>ee_core</code> to <code>0x00084000</code>, replaced the zero-BDM monolithic USB driver (<code>mass_driver.c</code>) with the BDM stack, and dropped Mode 7 high module storage (<code>0x01C00000</code>). Some PS2 titles rely on <code>0.9.3</code> or pre-newlib <code>0.9.3+</code> memory placement, kernel hooks, IOP reset behavior, or low-overhead monolithic drivers.</p>
@@ -21,7 +21,7 @@
 <a class="tile" href="hdd.html"><span class="icon icon-hdd"></span><b>Internal APA / HDL HDD</b><span>hdl: lookup, -lba48, spindown, and -hdpro fast-path</span></a>
 <a class="tile" href="smb.html"><span class="icon icon-smb"></span><b>SMBv1 Network Shares</b><span>Static IP requirements, OPL folder rules, and fast-path</span></a>
 <a class="tile" href="coredir.html"><span class="icon icon-folder"></span><b>-coredir= Overrides</b><span>Swap individual ELF/IRX files at runtime for GCC 3.2.3 A/B tests</span></a>
-<a class="tile" href="troubleshooting.html"><span class="icon icon-troubleshoot"></span><b>Troubleshooting &amp; VMC</b><span>VMC mcemu rules, GSM quirks, -dbc blue screen, and error codes</span></a>
+<a class="tile" href="troubleshooting.html"><span class="icon icon-troubleshoot"></span><b>Troubleshooting &amp; VMC</b><span>VMC mcemu rules, GSM quirks, -dbc red screen, and error codes</span></a>
 <a class="tile" href="credits.html"><span class="icon icon-credits"></span><b>Credits &amp; Licenses</b><span>AFL-3.0 licensing, OPL contributors, PS2SDK, and PS2BUILD</span></a>
 </div>
 

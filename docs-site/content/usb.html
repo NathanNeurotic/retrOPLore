@@ -24,7 +24,7 @@
 <p>Non-<code>-ul</code> fast-path requires 1 <code>-lba=</code> value; <code>-ul</code> accepts 1 to 10 comma-separated 32-bit LBAs.</p>
 
 <h2 id="usb-limits">Hard limits</h2>
-<div class="callout warn"><div class="h">32-bit LBA and Contiguity Limits</div>
+<div class="callout amber"><div class="h">32-bit LBA and Contiguity Limits</div>
 <ul>
 <li>Fragmented ISOs or fragmented <code>-ul</code> parts fail fast with a nonzero exit code instead of corrupting reads in game.</li>
 <li>Files with any sector above <code>0xFFFFFFFF</code> (&gt; 2 TiB at 512-byte sectors) fail fast rather than truncating to 32 bits.</li>
