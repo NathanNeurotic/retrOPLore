@@ -6,11 +6,12 @@
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `-bsd=usb\|ata\|smb` | Required | Storage backend (`usb`, `ata`, or `smb`) |
+| `-bsd=usb\|ata\|smb\|mx4sio` | Required | Game storage backend |
 | `-dvd=<path>` | Empty | Disc image path, HDL partition, or SMB share path (max 255 bytes) |
 | `-elf=<startup>` | Auto-probed | Startup ELF (`cdrom0:\SLUS_200.62;1` or `SLUS_200.62`, max 63 bytes) |
 | `-core=093\|093plus` | `093plus` | Embedded OPL core profile |
-| `-coredir=<path>` | Empty | Runtime override folder for individual core ELF/IRX files (max 255 bytes) |
+| `-coredir=<path>` | Empty | Runtime override folder for individual legacy core ELF/IRX files (max 255 bytes) |
+| `-moddir=<path>` | Empty | Directory containing `mx4sio_bd_mini.irx`, required with `-bsd=mx4sio` (max 255 bytes) |
 | `-gc=<digits>` | None (`0`) | Compatibility mode digits in `1..8` (bitmask) |
 | `-mc0=<path>` | Empty | Slot 0 VMC image on the active `-bsd=` device (max 255 bytes) |
 | `-mc1=<path>` | Empty | Slot 1 VMC image on the active `-bsd=` device (max 255 bytes) |
@@ -43,11 +44,12 @@
 
 ## Core and Backend Selection
 
-### `-bsd=usb|ata|smb`
+### `-bsd=usb|ata|smb|mx4sio`
 Required. Selects the in-game storage driver family:
 - `usb`: Bootstrap mounts FAT32/exFAT via `usbd` + `bdm` + `usbmass_bd` + `bdmfs_fatfs`, resolves single-extent 32-bit LBAs, and boots zero-BDM `usb_cdvdman`.
 - `ata`: Bootstrap probes `ps2dev9` + `ps2atad` + `ps2hdd` (unless `-hdpro` is set), resolves `hdl:<part>` or uses `-lba=`, and boots `hdd_cdvdman` (or `hdd_hdpro_cdvdman`).
 - `smb`: Bootstrap parses OPL share paths (and connects via `smbman` if metadata probing is needed), then boots `SMSTCPIP` + `smap-ingame` + `smbinit` + `smb_cdvdman`.
+- `mx4sio` (experimental): Bootstrap loads the external PS2SDK transport, finds the MX4SIO mount, and resolves a contiguous ISO. Both bundled cores reload the transport after each IOP reset. Use a physical memory card for saves.
 
 ### `-core=093|093plus`
 Selects which embedded OPL core boots the game:
@@ -57,12 +59,16 @@ Selects which embedded OPL core boots the game:
 ### `-coredir=<path>`
 Specifies an optional directory containing flat upstream overrides (`ee_core.elf`, `usb_cdvdman.irx`, `udnl.irx`, etc.). Supported prefixes:
 - `host:` (PS2Link host filesystem)
-- `mass:` or `mass0:`
+- `mass:` or `mass0:` through `mass9:`
 - `hdd0:<partition>:pfs:/<dir>` or `pfs0:/<dir>` / `pfs:/<dir>` (bare `pfs0:`/`pfs:` defaults to partition `+OPL`)
 - `smb:` (reuses `-smb-ip=`, `-smb-share=`, `-ip=`, `-nm=`, `-gw=`, credentials)
 - `mc0:` or `mc1:` (loads `rom0:SIO2MAN` and `rom0:MCMAN` on demand)
 
 Missing override files fall back to the embedded copies. Loaded override files are capped at 4 MiB.
+
+### `-moddir=<path>`
+
+For `-bsd=mx4sio`, point to the release `modules/` directory on `host:`, `mass:` (or an explicit `mass0:` through `mass9:` slot), `mc0:`, or `mc1:`. The path must be readable before loading `mx4sio_bd_mini.irx`. This backend uses the bundled cores and rejects `-coredir=`, `-ul`, `-lba=`, and VMC options.
 
 ---
 
@@ -71,6 +77,7 @@ Missing override files fall back to the embedded copies. Loaded override files a
 ### `-dvd=<path>`
 Path to the disc image or partition:
 - **USB ISO:** `mass:/DVD/GAME.ISO`, `mass0:/CD/GAME.ISO`, or `/DVD/GAME.ISO`. Normalized to `mass0:/...`.
+- **MX4SIO ISO:** `mx4sio:/DVD/GAME.ISO`, `mass:/DVD/GAME.ISO`, or `/DVD/GAME.ISO` search for the ISO on a detected MX4SIO volume. Use `mass0:` through `mass9:` to specify a slot explicitly. Explicit slots are also checked for MX4SIO identity.
 - **USB `-ul`:** `mass:/ul.<CRC>.<GameID>` (a trailing `.00` is stripped automatically).
 - **ATA HDD:** `hdl:<partition>` or bare partition name (for example `PP.HDL.GAME`). Optional when `-lba=` is given.
 - **SMB ISO:** Must contain `CD/<file>` or `DVD/<file>` (with optional `smb:` prefix and optional subfolder prefix, for example `/PS2/DVD/GAME.ISO`).

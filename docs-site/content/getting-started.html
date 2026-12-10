@@ -1,19 +1,19 @@
 <h1>Getting Started</h1>
 <p class="lead">Run <code>retrOPLore.elf</code> from a PS2 launcher or command script.</p>
-<p>Extract the rolling <a href="https://github.com/NathanNeurotic/retrOPLore/releases/download/rolling/retrOPLore.zip">retrOPLore.zip</a> and copy <code>retrOPLore.elf</code> to a device your launcher can read. Both cores and their runtime modules are inside the ELF. The archive also includes this offline guide, the license, and credits.</p>
+<p>Extract the rolling <a href="https://github.com/NathanNeurotic/retrOPLore/releases/download/rolling/retrOPLore.zip">retrOPLore.zip</a> and copy <code>retrOPLore.elf</code> to a device your launcher can read. The ELF contains both cores. Keep the <code>modules/</code> directory if you plan to use MX4SIO.</p>
 
 <h2 id="requirements">Requirements</h2>
 <ul>
 <li><b>Build toolchain:</b> <a href="https://git.techwritescode.dev/ps2" target="_blank" rel="noopener">PS2BUILD</a> (<code>--toolchain gcc</code>) with <code>ps2.yaml</code>.</li>
 <li><b>Host unit tests:</b> <code>gcc</code> or <code>clang</code> on <code>PATH</code> (no PS2 SDK needed).</li>
-<li><b>Target hardware:</b> PlayStation 2 console with a supported storage medium (USB mass storage, internal APA HDD, or SMBv1 share). Hardware testing for v1 is still pending.</li>
+<li><b>Target hardware:</b> PlayStation 2 console with a supported storage medium (USB storage, MX4SIO, internal APA HDD, or an SMBv1 share). Hardware testing for v1 is still pending.</li>
 </ul>
 
 <h2 id="building">Build and test from source</h2>
-<p>On Windows PowerShell, run the build wrapper to compile all 35 legacy core binaries plus the packed bootstrap ELF:</p>
+<p>On Windows PowerShell, run the build wrapper to compile both legacy cores and the packed bootstrap ELF:</p>
 <pre><code>powershell -ExecutionPolicy Bypass -File build.ps1</code></pre>
-<p><code>build.ps1</code> runs <code>ps2build build -c ps2.yaml -o build-gcc --toolchain gcc</code> and copies <code>build-gcc\bin\retroplore-packed.elf</code> to <code>dist\retrOPLore.elf</code> (390,848 bytes).</p>
-<p>Run the C99 host unit test suite (<code>test_cli</code>, <code>test_iso_meta</code>, <code>test_patch_and_argv</code>, <code>test_vmc_and_gsm</code>; 31 tests total):</p>
+<p><code>build.ps1</code> runs <code>ps2build build -c ps2.yaml -o build-gcc --toolchain gcc</code>, copies the packed ELF to <code>dist/retrOPLore.elf</code>, and stages the external MX4SIO IRX under <code>dist/modules/</code>.</p>
+<p>Run the host tests after the build:</p>
 <pre><code>powershell -ExecutionPolicy Bypass -File tests/run_host_tests.ps1</code></pre>
 
 <h2 id="first-launches">First launch examples</h2>
@@ -22,6 +22,11 @@
 <h3 id="usb-example">USB ISO (FAT32 or exFAT)</h3>
 <pre><code>retrOPLore.elf -bsd=usb -dvd=mass:/DVD/SLUS_200.62.ISO</code></pre>
 <p>By default, <code>retrOPLore</code> selects <code>-core=093plus</code>, mounts USB via bootstrap BDM/FATFS drivers, checks that the ISO occupies one contiguous extent below the 32-bit LBA ceiling, probes <code>SYSTEM.CNF</code>, wipes low EE RAM, and boots zero-BDM <code>usb_cdvdman</code>.</p>
+
+<h3 id="mx4sio-example">MX4SIO ISO (experimental)</h3>
+<p>Put a contiguous ISO on the MX4SIO card. Copy the release's <code>modules/</code> directory to a USB drive, a physical memory card, or an active PS2Link host directory so the loader can read it before mounting MX4SIO.</p>
+<pre><code>retrOPLore.elf -core=093plus -bsd=mx4sio -dvd=mx4sio:/DVD/SLUS_200.62.ISO -moddir=mass:/retrOPLore/modules</code></pre>
+<p>Use <code>-core=093</code> for the other bundled core and a physical memory card for saves. The loader looks for the ISO on a verified MX4SIO mount. For an explicit mount, use <code>mass0:</code> through <code>mass9:</code> in <code>-dvd=</code>. Console testing is pending.</p>
 
 <h3 id="hdd-example">Internal APA / HDL HDD with Mode 7 and VMC</h3>
 <pre><code>retrOPLore.elf -bsd=ata -dvd=hdl:PP.HDL.GAME -gc=7 -mc0=hdd0:+OPL:pfs:/VMC/SLUS_200.62_0.bin</code></pre>

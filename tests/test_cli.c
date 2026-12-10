@@ -511,6 +511,42 @@ static int test_elf_and_discid_and_misc(void)
     return 0;
 }
 
+static int test_mx4sio_cli(void)
+{
+    retroplore_opts_t opts;
+    char err[256] = {0};
+    int slot;
+
+    ASSERT_EQ_INT(0, PARSE_ARGS(&opts, err, "retroplore", "-bsd=mx4sio", "-dvd=mx4sio:/DVD/GAME.ISO",
+                                "-moddir=mass:/retrOPLore/modules", "-core=093"));
+    ASSERT_EQ_INT(BSD_MX4SIO, opts.bsd);
+    ASSERT_EQ_INT(CORE_093, opts.core);
+    ASSERT_STREQ("mass:/retrOPLore/modules", opts.moddir);
+    ASSERT_STREQ("DVD/GAME.ISO", retroplore_mx4sio_path(opts.dvd, &slot));
+    ASSERT_EQ_INT(-1, slot);
+
+    ASSERT_EQ_INT(0, PARSE_ARGS(&opts, err, "retroplore", "-bsd=mx4sio", "-dvd=mass1:/CD/GAME.iso",
+                                "-moddir=host:modules"));
+    ASSERT_EQ_INT(CORE_093PLUS, opts.core);
+    ASSERT_STREQ("CD/GAME.iso", retroplore_mx4sio_path(opts.dvd, &slot));
+    ASSERT_EQ_INT(1, slot);
+
+    ASSERT_TRUE(retroplore_mx4sio_path("mass10:/GAME.ISO", &slot) == NULL);
+    ASSERT_TRUE(retroplore_mx4sio_path("hdd0:/GAME.ISO", &slot) == NULL);
+    ASSERT_TRUE(retroplore_mx4sio_path("/DVD/GAME.ZSO", &slot) == NULL);
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=mx4sio", "-dvd=/DVD/GAME.ISO") != 0);
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=mx4sio", "-dvd=/DVD/GAME.ISO",
+                           "-moddir=host:modules", "-lba=1") != 0);
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=mx4sio", "-dvd=/DVD/GAME.ISO",
+                           "-moddir=host:modules", "-ul") != 0);
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=mx4sio", "-dvd=/DVD/GAME.ISO",
+                           "-moddir=host:modules", "-mc0=mass:/VMC/game.bin") != 0);
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=mx4sio", "-dvd=/DVD/GAME.ISO",
+                           "-moddir=host:modules", "-coredir=host:oldcore") != 0);
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/GAME.ISO", "-moddir=host:modules") != 0);
+    return 0;
+}
+
 int main(void)
 {
     RUN_TEST(test_defaults);
@@ -523,6 +559,7 @@ int main(void)
     RUN_TEST(test_pfs_path_parser);
     RUN_TEST(test_gsm_parser);
     RUN_TEST(test_elf_and_discid_and_misc);
+    RUN_TEST(test_mx4sio_cli);
 
     printf("test_cli: %d/%d passed\n", g_tests_run - g_tests_failed, g_tests_run);
     return g_tests_failed ? 1 : 0;

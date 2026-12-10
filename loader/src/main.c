@@ -16,6 +16,7 @@
 #include <smod.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 extern unsigned char iomanx_irx[];
@@ -72,7 +73,9 @@ int main(int argc, char **argv)
         struct cdvdman_settings_usb usb;
         struct cdvdman_settings_hdd hdd;
         struct cdvdman_settings_smb smb;
+        struct cdvdman_settings_bdm bdm;
     } settings;
+    retroplore_external_driver_t driver = {NULL, 0u};
     size_t settings_size = 0u;
     char errbuf[256];
     int dbc = has_dbc_flag(argc, argv);
@@ -115,6 +118,11 @@ int main(int argc, char **argv)
             goto fail;
         settings_size = sizeof(settings.smb);
         break;
+    case BSD_MX4SIO:
+        if (retroplore_resolve_mx4sio(&opts, &settings.bdm, &driver, errbuf, sizeof(errbuf)) != 0)
+            goto fail;
+        settings_size = sizeof(settings.bdm);
+        break;
     default:
         snprintf(errbuf, sizeof(errbuf), "unsupported -bsd= backend");
         goto fail;
@@ -124,12 +132,13 @@ int main(int argc, char **argv)
         goto fail;
 
     if (opts.core == CORE_093) {
-        retroplore_launch_093(&opts, &settings, settings_size, NULL, 0u, errbuf, sizeof(errbuf));
+        retroplore_launch_093(&opts, &settings, settings_size, NULL, 0u, &driver, errbuf, sizeof(errbuf));
     } else {
-        retroplore_launch_093plus(&opts, &settings, settings_size, NULL, 0u, errbuf, sizeof(errbuf));
+        retroplore_launch_093plus(&opts, &settings, settings_size, NULL, 0u, &driver, errbuf, sizeof(errbuf));
     }
 
 fail:
+    free(driver.data);
     printf("retrOPLore: error: %s\n", errbuf[0] != '\0' ? errbuf : "unknown error");
     printf("[ps2rig] exit=%d\n", rc);
     fflush(stdout);

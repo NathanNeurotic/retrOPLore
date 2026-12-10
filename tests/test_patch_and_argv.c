@@ -129,10 +129,15 @@ static int test_settings_struct_layout(void)
     ASSERT_EQ_INT(16, sizeof(struct cdvdman_settings_common));
     ASSERT_EQ_INT(20, sizeof(struct cdvdman_settings_hdd));
     ASSERT_EQ_INT(56, sizeof(struct cdvdman_settings_usb));
+    ASSERT_EQ_INT(36, sizeof(struct cdvdman_settings_bdm));
     ASSERT_EQ_INT(244, sizeof(struct cdvdman_settings_smb));
 
     ASSERT_EQ_INT(16, offsetof(struct cdvdman_settings_hdd, lba_start));
     ASSERT_EQ_INT(16, offsetof(struct cdvdman_settings_usb, LBAs));
+    ASSERT_EQ_INT(16, offsetof(struct cdvdman_settings_bdm, first_lba));
+    ASSERT_EQ_INT(20, offsetof(struct cdvdman_settings_bdm, disc_sectors));
+    ASSERT_EQ_INT(24, offsetof(struct cdvdman_settings_bdm, device_id));
+    ASSERT_EQ_INT(28, offsetof(struct cdvdman_settings_bdm, driver));
     ASSERT_EQ_INT(16, offsetof(struct cdvdman_settings_smb, filename));
     ASSERT_EQ_INT(96, offsetof(struct cdvdman_settings_smb, u.smb.smb_ip));
     ASSERT_EQ_INT(112, offsetof(struct cdvdman_settings_smb, u.smb.smb_port));
@@ -174,11 +179,46 @@ static int verify_irx_patch(const char *path, const void *settings, size_t setti
     return 0;
 }
 
+static int verify_bdm_exports(const char *path)
+{
+    static const uint8_t header[] = {
+        0x00, 0x00, 0xc0, 0x41, 0, 0, 0, 0, 1, 1, 0, 0, 'b', 'd', 'm', 0, 0, 0, 0, 0
+    };
+    size_t size = 0;
+    uint8_t *irx = read_file_alloc(path, 0, &size);
+    size_t i;
+    uint32_t connect = 0;
+    uint32_t disconnect = 0;
+
+    ASSERT_TRUE(irx != NULL);
+    for (i = 0; i + sizeof(header) + 7u * sizeof(uint32_t) <= size; i++) {
+        if (memcmp(irx + i, header, sizeof(header)) == 0) {
+            const uint8_t *slots = irx + i + sizeof(header);
+
+            if (rd_le32(slots) != 0 && rd_le32(slots + 6u * sizeof(uint32_t)) == 0) {
+                connect = rd_le32(slots + 4u * sizeof(uint32_t));
+                disconnect = rd_le32(slots + 5u * sizeof(uint32_t));
+            }
+            break;
+        }
+    }
+    free(irx);
+    ASSERT_TRUE(connect != 0 && disconnect != 0 && connect != disconnect);
+    return 0;
+}
+
 static int test_patch_real_cdvdman_irxs(void)
 {
     struct cdvdman_settings_usb usb_s;
     struct cdvdman_settings_hdd hdd_s;
     struct cdvdman_settings_smb smb_s;
+    struct cdvdman_settings_bdm bdm_s = {
+        .common = {.NumParts = 1, .media = RETROPLORE_MEDIA_DVD},
+        .first_lba = 0x00345678u,
+        .disc_sectors = 0x00123456u,
+        .device_id = 1,
+        .driver = "sdc",
+    };
     const uint8_t discid[5] = {0x11, 0x22, 0x33, 0x44, 0x55};
 
     memset(&usb_s, 0, sizeof(usb_s));
@@ -213,6 +253,10 @@ static int test_patch_real_cdvdman_irxs(void)
 
     ASSERT_EQ_INT(0, verify_irx_patch("build-gcc/bin/usb_cdvdman_093.irx", &usb_s, sizeof(usb_s)));
     ASSERT_EQ_INT(0, verify_irx_patch("build-gcc/bin/usb_cdvdman_093plus.irx", &usb_s, sizeof(usb_s)));
+    ASSERT_EQ_INT(0, verify_irx_patch("build-gcc/bin/bdm_cdvdman_093.irx", &bdm_s, sizeof(bdm_s)));
+    ASSERT_EQ_INT(0, verify_irx_patch("build-gcc/bin/bdm_cdvdman_093plus.irx", &bdm_s, sizeof(bdm_s)));
+    ASSERT_EQ_INT(0, verify_bdm_exports("build-gcc/bin/bdm_cdvdman_093.irx"));
+    ASSERT_EQ_INT(0, verify_bdm_exports("build-gcc/bin/bdm_cdvdman_093plus.irx"));
     ASSERT_EQ_INT(0, verify_irx_patch("build-gcc/bin/hdd_cdvdman_093.irx", &hdd_s, sizeof(hdd_s)));
     ASSERT_EQ_INT(0, verify_irx_patch("build-gcc/bin/hdd_cdvdman_093plus.irx", &hdd_s, sizeof(hdd_s)));
     ASSERT_EQ_INT(0, verify_irx_patch("build-gcc/bin/hdd_hdpro_cdvdman_093.irx", &hdd_s, sizeof(hdd_s)));
@@ -397,6 +441,10 @@ static int test_argv_093_variants(void)
     ASSERT_STREQ("165", argv_out[3]); /* Mode 1 (0x01) | Mode 3 (0x04) | Mode 6 (0x20) | Mode 8 (0x80) = 0xA5 = 165 */
     ASSERT_STREQ("0", argv_out[4]);
     ASSERT_TRUE(argv_out[5] == NULL);
+
+    opts.bsd = BSD_MX4SIO;
+    ASSERT_EQ_INT(5, retroplore_format_093_argv(&opts, 0x00097000u, 0x000B0000u, argv_out, pool, sizeof(pool)));
+    ASSERT_STREQ("USB_MODE 1 Browser 0 0.0.0.0 0.0.0.0 0.0.0.0 0 0 0", argv_out[0]);
     return 0;
 }
 
@@ -467,6 +515,12 @@ static int test_argv_093plus_variants(void)
     ASSERT_STREQ("1 2 1 1234567890123 9876543210 3 -4 8 0 0 0", argv_out[5]);
     ASSERT_STREQ("cdrom0:\\SLUS_200.62;1", argv_out[6]);
     ASSERT_TRUE(argv_out[7] == NULL);
+
+    opts.bsd = BSD_MX4SIO;
+    ASSERT_EQ_INT(7, retroplore_format_093plus_argv(
+                        &opts, 0x80011000u, 0x80012000u, 0x00097000u, 0x000B0000u,
+                        argv_out, pool, sizeof(pool)));
+    ASSERT_STREQ("USB_MODE 1 Browser 0 0.0.0.0 0.0.0.0 0.0.0.0 0 0 1", argv_out[0]);
 
     /* 2. 093plus with -logo, 11-field GSM, SMB, and subdir ELF */
     char *cli_plus_logo[] = {
