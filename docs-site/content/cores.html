@@ -8,14 +8,15 @@
 <tr><td>Upstream commit</td><td><code>3dca735ec</code> (May 2020, final pre-newlib)</td><td><code>d3cf63262</code> (Oct 2015, v0.9.3 release)</td></tr>
 <tr><td><code>ps2.yaml</code> targets</td><td>20 targets (<code>eecore_093plus</code> + 19 IRXs)</td><td>15 targets (<code>eecore_093</code> + 14 IRXs)</td></tr>
 <tr><td>Build options</td><td><code>VMC + GSM + CHEAT</code> (no <code>IGS</code>/<code>PADEMU</code>)</td><td><code>VMC + GSM + CHEAT</code> (no <code>IGS</code>)</td></tr>
-<tr><td><code>_ftext</code> / <code>_end_bss</code></td><td><code>0x00088000</code> / <code>0x000958fc</code> (55,548 B)</td><td><code>0x00088000</code> / <code>0x000958fc</code> (55,548 B)</td></tr>
-<tr><td>Stack headroom</td><td><code>0x00001704</code> (5,892 B to <code>0x00097000</code>)</td><td><code>0x00001704</code> (5,892 B to <code>0x00097000</code>)</td></tr>
+<tr><td><code>_ftext</code> / <code>_end_bss</code></td><td><code>0x00088000</code> / <code>0x0009597c</code> (55,676 B)</td><td><code>0x00088000</code> / <code>0x000959fc</code> (55,804 B)</td></tr>
+<tr><td>Stack headroom</td><td><code>0x00001684</code> (5,764 B to <code>0x00097000</code>)</td><td><code>0x00001604</code> (5,636 B to <code>0x00097000</code>)</td></tr>
 <tr><td>Low EE RAM wipe</td><td><code>0x00084000..0x00100000</code></td><td><code>0x00082000..0x00100000</code></td></tr>
 <tr><td>SPU reset</td><td>External <code>resetspu.irx</code></td><td>Inline in <code>ee_core/src/spu.c</code></td></tr>
 <tr><td>IOP helpers</td><td><code>cleareffects</code>, <code>apemodpatch</code>, <code>f2techioppatch</code>, <code>iremsndpatch</code></td><td>None</td></tr>
 <tr><td>EE patch table</td><td>83 entries + Bink/MPEG skip</td><td>52 entries</td></tr>
 <tr><td>Kernel patches</td><td><code>initLoadExecPS2</code> + <code>initInitializeUserMemory</code></td><td>Inline <code>ee_core</code> hooks</td></tr>
 <tr><td>Mode 7 (<code>-gc=7</code>)</td><td>Supported (<code>0x01C00000</code>)</td><td>Supported (<code>0x01C00000</code>)</td></tr>
+<tr><td>Startup ELF path</td><td>Full <code>cdrom0:\&lt;path&gt;;1</code></td><td>Root <code>cdrom0:\&lt;11-char&gt;;1</code> only (ignores subdirs)</td></tr>
 <tr><td>Mode 8 (<code>-gc=8</code>)</td><td>Logged and ignored (<code>mask &amp; 0x7Fu</code>)</td><td>Supported (<code>Hide DEV9</code>)</td></tr>
 <tr><td><code>-logo</code></td><td>Supported (<code>argv[6] = rom0:PS2LOGO</code>)</td><td>Logged and ignored</td></tr>
 </tbody>
@@ -24,10 +25,10 @@
 <h2 id="memory-map">EE memory map</h2>
 <pre class="tree">0x00000000 - 0x00081FFF   EE Kernel &amp; Syscalls
 0x00082000 - 0x00087FFF   Wiped before handoff (093 from 0x00082000; 093plus from 0x00084000)
-0x00088000 - 0x000958FC   eecore_093 / eecore_093plus (.text .. _end_bss)
-0x000958FC - 0x00097000   ee_core stack (5,892 B; linker ASSERT(_stack_size &gt;= 0xC00))
+0x00088000 - 0x000959FC   eecore_093plus / eecore_093 (.text .. _end_bss)
+0x0009597C - 0x00097000   ee_core stack (5,764 B / 5,636 B; linker ASSERT(_stack_size &gt;= 0xC00))
 0x00097000 - 0x00FFFFFF   ModuleStorage (default)
-0x01000000 - 0x0113AD98   retrOPLore.elf bootstrap (ASSERT(_end &lt; 0x01C00000))
+0x01000000 - 0x0113B68C   retrOPLore.elf bootstrap (ASSERT(_end &lt; 0x01C00000))
 0x01C00000 - (RAM - 16K)  Mode 7 High ModuleStorage (-gc=7)
 0x01FC7000                093plus special ModuleStorage (SLUS_209.77 &amp; SLPM_656.32)</pre>
 <p>Linking <code>retrOPLore.elf</code> at <code>0x01000000</code> with <code>ASSERT(_end &lt; 0x01C00000)</code> guarantees that wiping low user memory, copying <code>ee_core</code> to <code>0x00088000</code>, and packing IOP modules at <code>0x00097000</code> or <code>0x01C00000</code> never overwrites the running bootstrap code before <code>ExecPS2</code>.</p>
@@ -42,4 +43,4 @@
 </ul>
 
 <h2 id="wire-abi"><code>ee_core</code> wire ABI</h2>
-<p><code>loader/src/argv_fmt.c</code> emits the stock argument arrays expected by upstream <code>0.9.3</code> (<code>argc = 5</code>) and <code>0.9.3+</code> (<code>argc = 7</code> or <code>8</code> with <code>-logo</code>), with <code>gCheatList</code> serialized as <code>0</code>. Because the wire format matches upstream verbatim, stock GCC 3.2.3 <code>ee_core.elf</code> binaries work drop-in via <a href="coredir.html">-coredir=</a>.</p>
+<p><code>loader/src/argv_fmt.c</code> emits the stock argument arrays expected by upstream <code>0.9.3</code> (<code>argc = 5</code>) and <code>0.9.3+</code> (<code>argc = 7</code> or <code>8</code> with <code>-logo</code>), enforcing the 256-byte EE <code>ExecPS2</code> payload limit and serializing <code>gCheatList</code> as <code>0</code>. Note that <code>093</code> always constructs <code>cdrom0:\&lt;11-char&gt;;1</code> from <code>argv[2]</code>, restricting startup ELFs to root-level 8.3 filenames. Because the wire format matches upstream verbatim, stock GCC 3.2.3 <code>ee_core.elf</code> binaries work drop-in via <a href="coredir.html">-coredir=</a>.</p>

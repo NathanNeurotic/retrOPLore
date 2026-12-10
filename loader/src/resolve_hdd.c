@@ -7,6 +7,7 @@
 #include <hdd-ioctl.h>
 #include <kernel.h>
 #include <loadfile.h>
+#include <smod.h>
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -44,8 +45,6 @@ typedef struct {
 } hdl_apa_header_t;
 
 typedef char check_hdl_apa_hdr_sz[(sizeof(hdl_apa_header_t) == 1024) ? 1 : -1];
-
-static int g_hdd_stack_loaded = 0;
 
 static void set_err(char *errbuf, size_t errlen, const char *fmt, ...)
 {
@@ -96,13 +95,29 @@ static uint16_t build_common_flags(const retroplore_opts_t *opts)
     return flags;
 }
 
-static int load_irx_buf(const char *name, void *buf, unsigned int size, char *errbuf, size_t errlen)
+static int iop_mod_loaded(const char *iop_name)
+{
+    smod_mod_info_t info;
+    return smod_get_mod_by_name(iop_name, &info) != 0;
+}
+
+static int ensure_irx_buf(
+    const char *label,
+    const char *iop_mod_name,
+    void *buf,
+    unsigned int size,
+    char *errbuf,
+    size_t errlen)
 {
     int mod_res = 0;
-    int id = SifExecModuleBuffer(buf, size, 0, NULL, &mod_res);
+    int id;
 
+    if (iop_mod_name && iop_mod_loaded(iop_mod_name))
+        return 0;
+
+    id = SifExecModuleBuffer(buf, size, 0, NULL, &mod_res);
     if (id < 0) {
-        set_err(errbuf, errlen, "failed to load %s IRX (%d)", name, id);
+        set_err(errbuf, errlen, "failed to load %s IRX (%d)", label, id);
         return -1;
     }
     return 0;
@@ -110,18 +125,29 @@ static int load_irx_buf(const char *name, void *buf, unsigned int size, char *er
 
 static int load_hdd_stack(char *errbuf, size_t errlen)
 {
-    if (!g_hdd_stack_loaded) {
-        if (load_irx_buf("ps2dev9", ps2dev9_irx, size_ps2dev9_irx, errbuf, errlen) != 0)
-            return -1;
-        if (load_irx_buf("ps2atad", ps2atad_irx, size_ps2atad_irx, errbuf, errlen) != 0)
-            return -1;
-        if (load_irx_buf("ps2hdd", ps2hdd_irx, size_ps2hdd_irx, errbuf, errlen) != 0)
-            return -1;
-        g_hdd_stack_loaded = 1;
-    }
+    if (ensure_irx_buf("ps2dev9", "dev9", ps2dev9_irx, size_ps2dev9_irx, errbuf, errlen) != 0)
+        return -1;
+    if (ensure_irx_buf("ps2atad", "atad", ps2atad_irx, size_ps2atad_irx, errbuf, errlen) != 0)
+        return -1;
+    if (ensure_irx_buf("ps2hdd", "hdd_driver", ps2hdd_irx, size_ps2hdd_irx, errbuf, errlen) != 0)
+        return -1;
 
     fileXioInit();
     return 0;
+}
+
+static u8 minutes_to_ata_idle(int minutes)
+{
+    if (minutes <= 0)
+        return 0u;
+    if (minutes <= 20)
+        return (u8)(minutes * 12);
+    if (minutes < 30)
+        return 240u;
+    {
+        int val = 240 + (minutes / 30);
+        return (u8)(val > 251 ? 251 : val);
+    }
 }
 
 static int normalize_startup_elf(const char *raw, char *out, size_t cap)
@@ -259,7 +285,7 @@ int retroplore_resolve_hdd(
     }
 
     {
-        u8 standby = (u8)(opts->hdd_spindown > 255 ? 255 : (opts->hdd_spindown < 0 ? 0 : opts->hdd_spindown));
+        u8 standby = minutes_to_ata_idle(opts->hdd_spindown);
         fileXioDevctl("hdd0:", HDIOC_IDLE, &standby, sizeof(standby), NULL, 0);
     }
 

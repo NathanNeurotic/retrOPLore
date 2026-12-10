@@ -9,6 +9,7 @@
 #include <io_common.h>
 #include <kernel.h>
 #include <loadfile.h>
+#include <smod.h>
 #include <usbhdfsd-common.h>
 
 #include <stdarg.h>
@@ -26,8 +27,6 @@ extern unsigned int size_bdmfs_fatfs_irx;
 
 #define USB_UL_PART_SECTORS 0x80000u
 #define USB_SECTOR_SIZE     2048u
-
-static int g_usb_stack_loaded = 0;
 
 static void set_err(char *errbuf, size_t errlen, const char *fmt, ...)
 {
@@ -78,13 +77,29 @@ static uint16_t build_common_flags(const retroplore_opts_t *opts)
     return flags;
 }
 
-static int load_irx_buf(const char *name, void *buf, unsigned int size, char *errbuf, size_t errlen)
+static int iop_mod_loaded(const char *iop_name)
+{
+    smod_mod_info_t info;
+    return smod_get_mod_by_name(iop_name, &info) != 0;
+}
+
+static int ensure_irx_buf(
+    const char *label,
+    const char *iop_mod_name,
+    void *buf,
+    unsigned int size,
+    char *errbuf,
+    size_t errlen)
 {
     int mod_res = 0;
-    int id = SifExecModuleBuffer(buf, size, 0, NULL, &mod_res);
+    int id;
 
+    if (iop_mod_name && iop_mod_loaded(iop_mod_name))
+        return 0;
+
+    id = SifExecModuleBuffer(buf, size, 0, NULL, &mod_res);
     if (id < 0) {
-        set_err(errbuf, errlen, "failed to load %s IRX (%d)", name, id);
+        set_err(errbuf, errlen, "failed to load %s IRX (%d)", label, id);
         return -1;
     }
     return 0;
@@ -94,17 +109,14 @@ static int load_usb_stack(char *errbuf, size_t errlen)
 {
     int i;
 
-    if (!g_usb_stack_loaded) {
-        if (load_irx_buf("usbd", usbd_irx, size_usbd_irx, errbuf, errlen) != 0)
-            return -1;
-        if (load_irx_buf("bdm", bdm_irx, size_bdm_irx, errbuf, errlen) != 0)
-            return -1;
-        if (load_irx_buf("usbmass_bd", usbmass_bd_irx, size_usbmass_bd_irx, errbuf, errlen) != 0)
-            return -1;
-        if (load_irx_buf("bdmfs_fatfs", bdmfs_fatfs_irx, size_bdmfs_fatfs_irx, errbuf, errlen) != 0)
-            return -1;
-        g_usb_stack_loaded = 1;
-    }
+    if (ensure_irx_buf("usbd", "USB_driver", usbd_irx, size_usbd_irx, errbuf, errlen) != 0)
+        return -1;
+    if (ensure_irx_buf("bdm", "bdm", bdm_irx, size_bdm_irx, errbuf, errlen) != 0)
+        return -1;
+    if (ensure_irx_buf("usbmass_bd", "usbmass_bd", usbmass_bd_irx, size_usbmass_bd_irx, errbuf, errlen) != 0)
+        return -1;
+    if (ensure_irx_buf("bdmfs_fatfs", "bdmff", bdmfs_fatfs_irx, size_bdmfs_fatfs_irx, errbuf, errlen) != 0)
+        return -1;
 
     fileXioInit();
 

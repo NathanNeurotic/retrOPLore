@@ -96,12 +96,32 @@ static const iop_patch_entry_t g_iop_patch_list[] = {
     {NULL, NULL, NULL, NULL}
 };
 
+static int ascii_tolower(int c)
+{
+    if (c >= 'A' && c <= 'Z')
+        return c + ('a' - 'A');
+    return c;
+}
+
+static int ascii_strcasecmp(const char *a, const char *b)
+{
+    while (*a && *b) {
+        int ca = ascii_tolower((unsigned char)*a);
+        int cb = ascii_tolower((unsigned char)*b);
+        if (ca != cb)
+            return ca - cb;
+        a++;
+        b++;
+    }
+    return ascii_tolower((unsigned char)*a) - ascii_tolower((unsigned char)*b);
+}
+
 static const iop_patch_entry_t *find_iop_patch(const char *game_id)
 {
     int i;
 
     for (i = 0; g_iop_patch_list[i].game_id != NULL; i++) {
-        if (strcmp(g_iop_patch_list[i].game_id, game_id) == 0)
+        if (ascii_strcasecmp(g_iop_patch_list[i].game_id, game_id) == 0)
             return &g_iop_patch_list[i];
     }
     return NULL;
@@ -111,15 +131,16 @@ static unsigned int get_mod_storage_addr(const char *game_id, uint32_t compat_ma
 {
     if (compat_mask & RETROPLORE_COMPAT_MODE_7)
         return RP_MOD_STORAGE_HI;
-    if (strcmp(game_id, "SLUS_209.77") == 0 || strcmp(game_id, "SLPM_656.32") == 0)
+    if (ascii_strcasecmp(game_id, "SLUS_209.77") == 0 || ascii_strcasecmp(game_id, "SLPM_656.32") == 0)
         return 0x01FC7000u;
     return RP_MOD_STORAGE;
 }
 
 /* Kernel patchers verbatim from Open-PS2-Loader 3dca735ec:src/system.c.
- * Must be run in kernel mode.
+ * Probe read-only before cleareffects/low-RAM wipe so unsupported kernels
+ * or oversized argv fail cleanly before mutating memory.
  */
-static void *initLoadExecPS2(void *new_eeload)
+static u32 *findLoadExecPS2(void)
 {
     static const unsigned int initEELOADCopyPattern[] = {
         0x8FA30010u,
@@ -130,43 +151,55 @@ static void *initLoadExecPS2(void *new_eeload)
     };
     u32 *p;
 
-    for (p = (u32 *)0x80001000u; p < (u32 *)0x80030000u; p++) {
-        if (memcmp(p, initEELOADCopyPattern, sizeof(initEELOADCopyPattern)) == 0) {
-            p[1] = 0x3C120000u | (u16)((u32)(uintptr_t)new_eeload >> 16);
-            p[2] = 0x36520000u | (u16)((u32)(uintptr_t)new_eeload & 0xFFFFu);
-            p[3] = 0x24070000u;
-            return (void *)p;
-        }
+    for (p = (u32 *)0x80001000u; p + 5 <= (u32 *)0x80030000u; p++) {
+        if (memcmp(p, initEELOADCopyPattern, sizeof(initEELOADCopyPattern)) == 0)
+            return p;
     }
     return NULL;
 }
 
-static void *initInitializeUserMemory(void *start)
+static u32 *findInitializeUserMemory(void)
 {
     u32 *p;
 
-    for (p = (u32 *)0x80001000u; p < (u32 *)0x80030000u; p++) {
-        if (p[0] == 0x3C040008u && (p[1] & 0xFC000000u) == 0x0C000000u && p[2] == 0x34842000u) {
-            p[0] = 0x3C040000u | ((u32)(uintptr_t)start >> 16);
-            p[2] = 0x34840000u | ((u32)(uintptr_t)start & 0xFFFFu);
-            return (void *)p;
-        }
+    for (p = (u32 *)0x80001000u; p + 3 <= (u32 *)0x80030000u; p++) {
+        if (p[0] == 0x3C040008u && (p[1] & 0xFC000000u) == 0x0C000000u && p[2] == 0x34842000u)
+            return p;
     }
     return NULL;
 }
 
-static int initKernel(void *eeload, void *modStorageEnd, void **eeloadCopy, void **initUserMemory)
+static int probeKernel(void **eeloadCopy, void **initUserMemory)
 {
     DI();
     ee_kmode_enter();
 
-    *eeloadCopy = initLoadExecPS2(eeload);
-    *initUserMemory = initInitializeUserMemory(modStorageEnd);
+    *eeloadCopy = (void *)findLoadExecPS2();
+    *initUserMemory = (void *)findInitializeUserMemory();
 
     ee_kmode_exit();
     EI();
 
     return (*eeloadCopy != NULL && *initUserMemory != NULL) ? 0 : -1;
+}
+
+static void patchKernel(void *eeloadCopy, void *new_eeload, void *initUserMemory, void *modStorageEnd)
+{
+    u32 *p_eeload = (u32 *)eeloadCopy;
+    u32 *p_usermem = (u32 *)initUserMemory;
+
+    DI();
+    ee_kmode_enter();
+
+    p_eeload[1] = 0x3C120000u | (u16)((u32)(uintptr_t)new_eeload >> 16);
+    p_eeload[2] = 0x36520000u | (u16)((u32)(uintptr_t)new_eeload & 0xFFFFu);
+    p_eeload[3] = 0x24070000u;
+
+    p_usermem[0] = 0x3C040000u | ((u32)(uintptr_t)modStorageEnd >> 16);
+    p_usermem[2] = 0x34840000u | ((u32)(uintptr_t)modStorageEnd & 0xFFFFu);
+
+    ee_kmode_exit();
+    EI();
 }
 
 int retroplore_launch_093plus(
@@ -211,7 +244,7 @@ int retroplore_launch_093plus(
     void *eeload_copy = NULL;
     void *init_user_mem = NULL;
     char *argv[8];
-    char argv_pool[512];
+    char argv_pool[RETROPLORE_EXECPS2_ARGS_MAX];
     int argc;
     int mod_res = 0;
 
@@ -352,16 +385,7 @@ int retroplore_launch_093plus(
         goto fail;
     }
 
-    /* Run cleareffects on IOP before wiping/teardown, matching 3dca735ec. */
-    SifExecModuleBuffer(cleareffects.ptr, cleareffects.size, 0, NULL, &mod_res);
-
-    /* Wipe low user memory (0x00084000-0x00100000) before placing ee_core & ModuleStorage. */
-    memset((void *)0x00084000u, 0, 0x00100000u - 0x00084000u);
-
-    rp_pack_mod_storage((void *)(uintptr_t)mod_start, entries, modcount);
-    rp_copy_eecore_elf(eecore.ptr);
-
-    if (initKernel((void *)(uintptr_t)eecore_entry, (void *)(uintptr_t)mod_end, &eeload_copy, &init_user_mem) != 0) {
+    if (probeKernel(&eeload_copy, &init_user_mem) != 0) {
         launch_set_err(errbuf, errlen, "unsupported EE kernel (LoadExecPS2/InitializeUserMemory not found)");
         goto fail;
     }
@@ -376,9 +400,20 @@ int retroplore_launch_093plus(
         argv_pool,
         sizeof(argv_pool));
     if (argc < 0) {
-        launch_set_err(errbuf, errlen, "failed to format 093plus ee_core argv");
+        launch_set_err(errbuf, errlen, "failed to format 093plus ee_core argv (exceeds 256-byte ExecPS2 limit or invalid opts)");
         goto fail;
     }
+
+    /* Run cleareffects on IOP before wiping/teardown, matching 3dca735ec. */
+    SifExecModuleBuffer(cleareffects.ptr, cleareffects.size, 0, NULL, &mod_res);
+
+    /* Wipe low user memory (0x00084000-0x00100000) before placing ee_core & ModuleStorage. */
+    memset((void *)0x00084000u, 0, 0x00100000u - 0x00084000u);
+
+    rp_pack_mod_storage((void *)(uintptr_t)mod_start, entries, modcount);
+    rp_copy_eecore_elf(eecore.ptr);
+
+    patchKernel(eeload_copy, (void *)(uintptr_t)eecore_entry, init_user_mem, (void *)(uintptr_t)mod_end);
 
     free(mcemu_rw);
     rp_blob_free(&mcemu_blob);

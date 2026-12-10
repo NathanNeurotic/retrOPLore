@@ -190,26 +190,28 @@ int retroplore_format_093_argv(
     char *pool,
     size_t pool_cap)
 {
+    size_t cap;
     char startup[12];
     size_t off = 0;
 
     if (!opts || !argv_out || !pool || pool_cap == 0u)
         return -1;
+    cap = (pool_cap > RETROPLORE_EXECPS2_ARGS_MAX) ? RETROPLORE_EXECPS2_ARGS_MAX : pool_cap;
     if (extract_bare_startup(opts->elf, startup, sizeof(startup)) != 0)
         return -1;
 
-    if (append_config_arg0(opts, pool, pool_cap, &off, &argv_out[0]) != 0)
+    if (append_config_arg0(opts, pool, cap, &off, &argv_out[0]) != 0)
         return -1;
-    if (pool_appendf(pool, pool_cap, &off, &argv_out[1], "%u %u", mod_start, mod_end) != 0)
+    if (pool_appendf(pool, cap, &off, &argv_out[1], "%u %u", mod_start, mod_end) != 0)
         return -1;
-    if (pool_appendf(pool, pool_cap, &off, &argv_out[2], "%s", startup) != 0)
+    if (pool_appendf(pool, cap, &off, &argv_out[2], "%s", startup) != 0)
         return -1;
-    if (pool_appendf(pool, pool_cap, &off, &argv_out[3], "%u", (unsigned int)(opts->compat_mask & 0xFFu)) != 0)
+    if (pool_appendf(pool, cap, &off, &argv_out[3], "%u", (unsigned int)(opts->compat_mask & 0xFFu)) != 0)
         return -1;
 
     if (opts->gsm_enabled) {
         if (pool_appendf(
-                pool, pool_cap, &off, &argv_out[4],
+                pool, cap, &off, &argv_out[4],
                 "%d %d %d %llu %llu %u %d %d",
                 (int)opts->gsm.interlace,
                 (int)opts->gsm.mode,
@@ -221,7 +223,7 @@ int retroplore_format_093_argv(
                 (int)opts->gsm.dy) != 0)
             return -1;
     } else {
-        if (pool_appendf(pool, pool_cap, &off, &argv_out[4], "0") != 0)
+        if (pool_appendf(pool, cap, &off, &argv_out[4], "0") != 0)
             return -1;
     }
 
@@ -239,31 +241,33 @@ int retroplore_format_093plus_argv(
     char *pool,
     size_t pool_cap)
 {
+    size_t cap;
     char startup[12];
     char elf_path[64];
     size_t off = 0;
 
     if (!opts || !argv_out || !pool || pool_cap == 0u)
         return -1;
+    cap = (pool_cap > RETROPLORE_EXECPS2_ARGS_MAX) ? RETROPLORE_EXECPS2_ARGS_MAX : pool_cap;
     if (extract_bare_startup(opts->elf, startup, sizeof(startup)) != 0)
         return -1;
     if (format_elf_path(opts->elf, elf_path, sizeof(elf_path)) != 0)
         return -1;
 
-    if (append_config_arg0(opts, pool, pool_cap, &off, &argv_out[0]) != 0)
+    if (append_config_arg0(opts, pool, cap, &off, &argv_out[0]) != 0)
         return -1;
-    if (pool_appendf(pool, pool_cap, &off, &argv_out[1], "%u %u", eeload_copy, init_user_mem) != 0)
+    if (pool_appendf(pool, cap, &off, &argv_out[1], "%u %u", eeload_copy, init_user_mem) != 0)
         return -1;
-    if (pool_appendf(pool, pool_cap, &off, &argv_out[2], "%u %u", mod_start, mod_end) != 0)
+    if (pool_appendf(pool, cap, &off, &argv_out[2], "%u %u", mod_start, mod_end) != 0)
         return -1;
-    if (pool_appendf(pool, pool_cap, &off, &argv_out[3], "%s", startup) != 0)
+    if (pool_appendf(pool, cap, &off, &argv_out[3], "%s", startup) != 0)
         return -1;
-    if (pool_appendf(pool, pool_cap, &off, &argv_out[4], "%u", (unsigned int)(opts->compat_mask & 0x7Fu)) != 0)
+    if (pool_appendf(pool, cap, &off, &argv_out[4], "%u", (unsigned int)(opts->compat_mask & 0x7Fu)) != 0)
         return -1;
 
     if (opts->gsm_enabled) {
         if (pool_appendf(
-                pool, pool_cap, &off, &argv_out[5],
+                pool, cap, &off, &argv_out[5],
                 "%d %d %d %llu %llu %u %d %d %d %d %d",
                 (int)opts->gsm.interlace,
                 (int)opts->gsm.mode,
@@ -278,19 +282,19 @@ int retroplore_format_093plus_argv(
                 (int)opts->gsm.fieldfix) != 0)
             return -1;
     } else {
-        if (pool_appendf(pool, pool_cap, &off, &argv_out[5], "0") != 0)
+        if (pool_appendf(pool, cap, &off, &argv_out[5], "0") != 0)
             return -1;
     }
 
     if (opts->logo) {
-        if (pool_appendf(pool, pool_cap, &off, &argv_out[6], "rom0:PS2LOGO") != 0)
+        if (pool_appendf(pool, cap, &off, &argv_out[6], "rom0:PS2LOGO") != 0)
             return -1;
-        if (pool_appendf(pool, pool_cap, &off, &argv_out[7], "%s", elf_path) != 0)
+        if (pool_appendf(pool, cap, &off, &argv_out[7], "%s", elf_path) != 0)
             return -1;
         return 8;
     }
 
-    if (pool_appendf(pool, pool_cap, &off, &argv_out[6], "%s", elf_path) != 0)
+    if (pool_appendf(pool, cap, &off, &argv_out[6], "%s", elf_path) != 0)
         return -1;
     argv_out[7] = NULL;
     return 7;

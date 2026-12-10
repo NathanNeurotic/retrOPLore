@@ -1,5 +1,5 @@
 <h1>Getting Started</h1>
-<p class="lead">Build <code>retrOPLore.elf</code> from source, verify the 30 host unit tests, and invoke the loader from a PS2 launcher or command script.</p>
+<p class="lead">Build <code>retrOPLore.elf</code> from source, verify the 31 host unit tests, and invoke the loader from a PS2 launcher or command script.</p>
 
 <h2 id="requirements">Requirements</h2>
 <ul>
@@ -11,8 +11,8 @@
 <h2 id="building">Build and test from source</h2>
 <p>On Windows PowerShell, run the build wrapper to compile all 35 legacy core binaries plus the packed bootstrap ELF:</p>
 <pre><code>powershell -ExecutionPolicy Bypass -File build.ps1</code></pre>
-<p><code>build.ps1</code> runs <code>ps2build build -c ps2.yaml -o build-gcc --toolchain gcc</code> and copies <code>build-gcc\bin\retroplore-packed.elf</code> to <code>dist\retrOPLore.elf</code> (390,336 bytes).</p>
-<p>Run the C99 host unit test suite (<code>test_cli</code>, <code>test_iso_meta</code>, <code>test_patch_and_argv</code>, <code>test_vmc_and_gsm</code>; 30 tests total):</p>
+<p><code>build.ps1</code> runs <code>ps2build build -c ps2.yaml -o build-gcc --toolchain gcc</code> and copies <code>build-gcc\bin\retroplore-packed.elf</code> to <code>dist\retrOPLore.elf</code> (390,848 bytes).</p>
+<p>Run the C99 host unit test suite (<code>test_cli</code>, <code>test_iso_meta</code>, <code>test_patch_and_argv</code>, <code>test_vmc_and_gsm</code>; 31 tests total):</p>
 <pre><code>powershell -ExecutionPolicy Bypass -File tests/run_host_tests.ps1</code></pre>
 
 <h2 id="first-launches">First launch examples</h2>

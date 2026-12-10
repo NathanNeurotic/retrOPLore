@@ -9,7 +9,7 @@
 <h2 id="lba48-and-spindown">48-bit LBA, spindown, and DMA</h2>
 <ul>
 <li><b>48-bit LBA (<code>-lba48=0|1</code>):</b> Auto-probed via <code>HDIOC_ISLBA48</code> unless overridden. Stored in <code>cdvdman_settings_hdd.common.media</code> (<code>0</code> or <code>1</code>).</li>
-<li><b>Spindown (<code>-hdd-spindown=&lt;0..255&gt;</code>):</b> Issued to <code>hdd0:</code> via <code>HDIOC_IDLE</code> and passed to <code>ee_core</code> in <code>argv[0]</code>.</li>
+<li><b>Spindown (<code>-hdd-spindown=&lt;0..255&gt;</code>):</b> Converts minutes to ATA <code>HDIOC_IDLE</code> Sector Count units (<code>0</code> = disabled, <code>1..20</code>m -&gt; <code>minutes * 12</code> in 5-second steps, <code>21..29</code>m -&gt; <code>240</code> = 20m, <code>30..255</code>m -&gt; <code>240 + (minutes / 30)</code> in 30-minute steps capped at <code>251</code>) for <code>hdd0:</code>, and passes the minute value to <code>ee_core</code> in <code>argv[0]</code>.</li>
 <li><b>DMA (<code>-dma=</code>):</b> <code>cli.c</code> accepts <code>mdma0..2</code> and <code>udma0..4</code> (default <code>udma4</code>), yet <code>resolve_hdd.c</code> does not bundle <code>xhdd.irx</code> ATAD pre-init or issue <code>HDIOC_SETMODE</code>, and <code>cdvdman_settings_hdd</code> has no DMA field.</li>
 </ul>
 

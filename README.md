@@ -34,7 +34,7 @@ Built with [PS2BUILD](https://git.techwritescode.dev/ps2) (`GCC`)
 [![Changelog](https://img.shields.io/badge/Changelog-Rolling-skyblue?style=flat&labelColor=navy)](CHANGELOG.md)
 
 > [!WARNING]
-> **Pending Hardware Validation:** `retrOPLore.elf` builds cleanly with `ps2build` GCC and passes all 30 host unit tests (4 C99 suites under both `gcc` and `clang -pedantic -std=c99`). Physical PlayStation 2 console validation has not run yet.
+> **Pending Hardware Validation:** `retrOPLore.elf` builds cleanly with `ps2build` GCC and passes all 31 host unit tests (4 C99 suites under both `gcc` and `clang -pedantic -std=c99`). Physical PlayStation 2 console validation has not run yet.
 
 [Documentation](https://nathanneurotic.github.io/retrOPLore/) · [CLI Reference](docs/CLI.md) · [Cores Guide](docs/CORES.md) · [Changelog](CHANGELOG.md) · [Credits](docs/THIRD_PARTY_CREDITS.md) · [Report an issue](https://github.com/NathanNeurotic/retrOPLore/issues)
 
@@ -48,14 +48,14 @@ Built with [PS2BUILD](https://git.techwritescode.dev/ps2) (`GCC`)
 
 ## Overview
 
-`retrOPLore` packages two legacy Open PS2 Loader in-game cores into a single drop-in ELF (`retrOPLore.elf`, `390,336` bytes packed with `ps2pack`):
+`retrOPLore` packages two legacy Open PS2 Loader in-game cores into a single drop-in ELF (`retrOPLore.elf`, `390,848` bytes packed with `ps2pack`):
 
 - **`093plus` (default):** Final pre-newlib Official OPL `0.9.3+` ([`3dca735ec`](https://github.com/ps2homebrew/Open-PS2-Loader/tree/3dca735ec), May 2020) with `resetspu.irx`, 4 per-game IOP patch IRXs, 83 EE game patch entries, `initLoadExecPS2` / `initInitializeUserMemory` kernel hooks, and pre-BDM monolithic `cdvdman` drivers.
 - **`093`:** Official OPL `0.9.3` ([`d3cf63262`](https://github.com/ps2homebrew/Open-PS2-Loader/tree/d3cf63262), Oct 2015) with inline SPU reset, 52 EE game patch entries, Mode 8 (`Hide DEV9`), and original `0.9.3` IOP reset/module behavior.
 
 Modern OPL (`v1.1.0+` and [RiptOPL](https://github.com/NathanNeurotic/RiptOPL)) moved `ee_core` down to `0x00084000`, replaced the zero-BDM monolithic USB driver (`mass_driver.c`) with the BDM stack, and dropped Mode 7 high module storage (`0x01C00000`). Keeping `0.9.3` and pre-newlib `0.9.3+` in one headless Neutrino-style external ELF lets frontends such as RiptOPL, Launchstation, NHDDL, and wLaunchELF launch legacy-sensitive titles without bloating their own binaries.
 
-Both `eecore_093` and `eecore_093plus` link at `0x00088000` with `VMC + GSM + CHEAT` compiled in (`IGS` and `PADEMU` omitted). Both cores end at `_end_bss = 0x000958fc`, leaving `5,892` bytes (`0x1704`) of stack headroom below `0x00097000` (`ASSERT(_stack_size >= 0xC00)`). The bootstrap loader links at `0x01000000` (`_end = 0x0113ad98`, `ASSERT(_end < 0x01C00000)`) so Mode 7 module storage at `0x01C00000` never collides with the running loader.
+Both `eecore_093` and `eecore_093plus` link at `0x00088000` with `VMC + GSM + CHEAT` compiled in (`IGS` and `PADEMU` omitted). `eecore_093` ends at `_end_bss = 0x000959fc` (`5,636` bytes / `0x1604` stack headroom) and `eecore_093plus` ends at `_end_bss = 0x0009597c` (`5,764` bytes / `0x1684` stack headroom), both above the linker `ASSERT(_stack_size >= 0xC00)` floor below `0x00097000`. The bootstrap loader links at `0x01000000` (`_end = 0x0113b68c`, `ASSERT(_end < 0x01C00000)`) so Mode 7 module storage at `0x01C00000` never collides with the running loader.
 
 ## Quick Start
 
@@ -146,7 +146,7 @@ Host tests require `gcc` or `clang` on `PATH` and run without the PS2 SDK:
 powershell -ExecutionPolicy Bypass -File tests/run_host_tests.ps1
 ```
 
-All 4 suites (`test_cli` 10/10, `test_iso_meta` 5/5, `test_patch_and_argv` 8/8, `test_vmc_and_gsm` 7/7) compile under `-Wall -Wextra -Werror -std=c99` and pass cleanly under both `gcc` and `clang -pedantic -std=c99`.
+All 4 suites (`test_cli` 10/10, `test_iso_meta` 5/5, `test_patch_and_argv` 8/8, `test_vmc_and_gsm` 8/8) compile under `-Wall -Wextra -Werror -std=c99` and pass cleanly under both `gcc` and `clang -pedantic -std=c99`.
 
 ### Offline Documentation Site
 
@@ -158,7 +158,7 @@ python docs-site/build.py
 
 ## Known Limitations
 
-- **Pending PS2 hardware validation:** Build, linker assertions, and all 30 host unit tests pass; on-console testing is still required.
+- **Pending PS2 hardware validation:** Build, linker assertions, and all 31 host unit tests pass; on-console testing is still required.
 - **USB 32-bit LBA limit:** Legacy `usb_cdvdman` stores 32-bit sector LBAs (`u32 LBAs[10]`). Fragmented ISOs, files with LBAs above `0xFFFFFFFF` (> 2 TB), and `-ul` images exceeding 10 parts fail fast with a nonzero exit code.
 - **No DHCP in v1:** `-bsd=smb` requires explicit static `-ip=`, `-nm=`, and `-gw=`.
 - **OPL SMB folder layout:** `device-smb.c` is unmodified and expects `CD/<file>` or `DVD/<file>` (with optional `-smb-prefix=`) or `-ul` root naming.

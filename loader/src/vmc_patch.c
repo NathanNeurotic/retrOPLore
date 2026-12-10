@@ -127,6 +127,30 @@ int retroplore_vmc_validate_superblock(
     return 0;
 }
 
+int retroplore_vmc_validate_hdd_extents(
+    const retroplore_hdd_pfs_block_t *blocks,
+    size_t num_extents,
+    uint32_t nsub,
+    uint32_t card_size)
+{
+    uint64_t total_blocks = 0;
+    size_t i;
+
+    if (!blocks || num_extents == 0u || num_extents > RETROPLORE_VMC_MAX_HDD_BLOCKS)
+        return -1;
+
+    for (i = 0u; i < num_extents; i++) {
+        if (blocks[i].subpart > nsub || blocks[i].count == 0u)
+            return -1;
+        total_blocks += (uint64_t)blocks[i].count;
+    }
+
+    if (total_blocks * 16ULL < (uint64_t)card_size)
+        return -1;
+
+    return 0;
+}
+
 int retroplore_vmc_format_usb_path(
     const char *path,
     char *out_path,

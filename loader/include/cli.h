@@ -67,7 +67,7 @@ typedef struct {
     char mc1[256];
     int logo;
     int dbc;
-    char exit_path[64];
+    char exit_path[32];
     char coredir[256];
     uint32_t lbas[RETROPLORE_MAX_LBAS];
     int lba_count;
@@ -76,6 +76,7 @@ typedef struct {
     int hdd_spindown;
     int hdpro;
     uint8_t media;
+    int media_explicit;
     uint32_t layer1;
     int has_discid;
     uint8_t discid[5];

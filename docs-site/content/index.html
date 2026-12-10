@@ -6,7 +6,7 @@
 <div class="btn-row"><a class="btn" href="getting-started.html">Getting Started</a><a class="btn ghost" href="cli.html">CLI Reference</a></div>
 </div>
 
-<div class="callout amber"><div class="h">Pending Hardware Verification</div><code>retrOPLore.elf</code> (390,336 bytes packed with <code>ps2pack</code>) compiles cleanly under <code>ps2build</code> GCC and passes all 30 C99 host unit tests (4 suites under both <code>gcc</code> and <code>clang -pedantic -std=c99</code>). Physical PlayStation 2 console testing has not run yet.</div>
+<div class="callout amber"><div class="h">Pending Hardware Verification</div><code>retrOPLore.elf</code> (390,848 bytes packed with <code>ps2pack</code>) compiles cleanly under <code>ps2build</code> GCC and passes all 31 C99 host unit tests (4 suites under both <code>gcc</code> and <code>clang -pedantic -std=c99</code>). Physical PlayStation 2 console testing has not run yet.</div>
 
 <h2 id="why-retroplore">Why retrOPLore exists</h2>
 <p>Modern Open PS2 Loader (v1.1.0+ and <a href="https://github.com/NathanNeurotic/RiptOPL" target="_blank" rel="noopener">RiptOPL</a>) relocated <code>ee_core</code> to <code>0x00084000</code>, replaced the zero-BDM monolithic USB driver (<code>mass_driver.c</code>) with the BDM stack, and dropped Mode 7 high module storage (<code>0x01C00000</code>). Some PS2 titles rely on <code>0.9.3</code> or pre-newlib <code>0.9.3+</code> memory placement, kernel hooks, IOP reset behavior, or low-overhead monolithic drivers.</p>
@@ -29,7 +29,7 @@
 <table class="matrix" data-sortable>
 <thead><tr><th>Component</th><th>Details</th></tr></thead>
 <tbody>
-<tr><td>Bootstrap loader</td><td><code>retrOPLore.elf</code> links at <code>0x01000000</code> (<code>_end = 0x0113ad98</code>, asserting <code>_end &lt; 0x01C00000</code>) and embeds 35 legacy core targets plus PS2SDK bootstrap drivers.</td></tr>
+<tr><td>Bootstrap loader</td><td><code>retrOPLore.elf</code> links at <code>0x01000000</code> (<code>_end = 0x0113b68c</code>, asserting <code>_end &lt; 0x01C00000</code>) and embeds 35 legacy core targets plus PS2SDK bootstrap drivers.</td></tr>
 <tr><td><code>093plus</code> core</td><td>20 targets from Official OPL commit <code>3dca735ec</code> (May 2020): <code>eecore_093plus</code> at <code>0x00088000</code>, <code>resetspu.irx</code>, <code>cleareffects.irx</code>, 3 per-game IOP patches, 83 EE patch entries, and <code>initLoadExecPS2</code> / <code>initInitializeUserMemory</code> kernel hooks.</td></tr>
 <tr><td><code>093</code> core</td><td>15 targets from Official OPL commit <code>d3cf63262</code> (Oct 2015): <code>eecore_093</code> at <code>0x00088000</code>, inline SPU reset, 52 EE patch entries, Mode 8 (<code>Hide DEV9</code>), and <code>0x00082000..0x00100000</code> low-RAM wipe.</td></tr>
 <tr><td>Storage resolvers</td><td><code>resolve_usb.c</code> (FAT32/exFAT single-extent LBA + ISO9660 probe), <code>resolve_hdd.c</code> (APA/HDL lookup + <code>HDIOC_ISLBA48</code>), and <code>resolve_smb.c</code> (SMBv1 static IP + share probing).</td></tr>

@@ -276,11 +276,15 @@ static int test_ul_and_parts(void)
     char filename[80];
     uint8_t media = 0;
 
-    /* USB -ul strips .00 */
+    /* USB -ul strips .00 (including device: prefix without slash) */
     ASSERT_EQ_INT(0, PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-ul",
                                 "-dvd=mass:/ul.12345678.SLUS_200.62.00"));
     ASSERT_EQ_INT(1, opts.is_ul);
     ASSERT_STREQ("mass:/ul.12345678.SLUS_200.62", opts.dvd);
+
+    ASSERT_EQ_INT(0, PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-ul",
+                                "-dvd=mass:ul.12345678.SLUS_200.62.00"));
+    ASSERT_STREQ("mass:ul.12345678.SLUS_200.62", opts.dvd);
 
     /* SMB -ul strips .00 in retroplore_parse_smb_dvd_path */
     ASSERT_EQ_INT(0, retroplore_parse_smb_dvd_path("/PS2/ul.12345678.SLUS_200.62.00", 1, NULL,
@@ -441,6 +445,60 @@ static int test_elf_and_discid_and_misc(void)
     ASSERT_EQ_INT(0, PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/G.ISO",
                                 "-elf=cdrom0:/SUB/GAME.ELF"));
     ASSERT_STREQ("cdrom0:\\SUB\\GAME.ELF;1", opts.elf);
+
+    /* Leading slash/backslash without cdrom0: must not produce double backslash */
+    ASSERT_EQ_INT(0, PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/G.ISO",
+                                "-elf=/SLUS_200.62"));
+    ASSERT_STREQ("cdrom0:\\SLUS_200.62;1", opts.elf);
+    ASSERT_EQ_INT(0, PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/G.ISO",
+                                "-elf=\\SUB\\GAME.ELF"));
+    ASSERT_STREQ("cdrom0:\\SUB\\GAME.ELF;1", opts.elf);
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/G.ISO", "-elf=/") != 0);
+
+    /* -exit= 31-byte cap and no spaces/tabs */
+    ASSERT_EQ_INT(0, PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/G.ISO",
+                                "-exit=mc0:/BOOT/123456789012345678901"));
+    ASSERT_EQ_INT(31, (int)strlen(opts.exit_path));
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/G.ISO",
+                           "-exit=mc0:/BOOT/1234567890123456789012") != 0);
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/G.ISO",
+                           "-exit=mc0:/MY BOOT.ELF") != 0);
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/G.ISO",
+                           "-exit=mc0:/MY\tBOOT.ELF") != 0);
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/G.ISO",
+                           "-exit=") != 0);
+
+    /* media_explicit tracking for SMB/USB fast-path safety */
+    ASSERT_EQ_INT(0, PARSE_ARGS(&opts, err, "retroplore", "-bsd=smb", "-dvd=/DVD/G.ISO",
+                                "-elf=SLUS_200.62", "-ip=192.168.1.10", "-nm=255.255.255.0",
+                                "-gw=192.168.1.1", "-smb-ip=192.168.1.2", "-smb-share=PS2SMB"));
+    ASSERT_EQ_INT(RETROPLORE_MEDIA_DVD, opts.media);
+    ASSERT_EQ_INT(0, opts.media_explicit);
+
+    ASSERT_EQ_INT(0, PARSE_ARGS(&opts, err, "retroplore", "-bsd=smb", "-dvd=/DVD/G.ISO",
+                                "-elf=SLUS_200.62", "-media=dvd",
+                                "-ip=192.168.1.10", "-nm=255.255.255.0",
+                                "-gw=192.168.1.1", "-smb-ip=192.168.1.2", "-smb-share=PS2SMB"));
+    ASSERT_EQ_INT(RETROPLORE_MEDIA_DVD, opts.media);
+    ASSERT_EQ_INT(1, opts.media_explicit);
+
+    /* Decimal vs explicit 0x/0X hex parsing (no octal surprise on leading zero) */
+    ASSERT_EQ_INT(0, PARSE_ARGS(&opts, err, "retroplore", "-bsd=ata", "-dvd=hdl:GAME",
+                                "-lba=010", "-hdd-spindown=010",
+                                "-gsm=00:08:-08:0x10:0X20:010:-0x10:0x0F"));
+    ASSERT_EQ_U64(10u, opts.lbas[0]);
+    ASSERT_EQ_INT(10, opts.hdd_spindown);
+    ASSERT_EQ_INT(0, opts.gsm.interlace);
+    ASSERT_EQ_INT(8, opts.gsm.mode);
+    ASSERT_EQ_INT(-8, opts.gsm.ffmd);
+    ASSERT_EQ_U64(0x10u, opts.gsm.display);
+    ASSERT_EQ_U64(0x20u, opts.gsm.syncv);
+    ASSERT_EQ_U64(10u, opts.gsm.smode2);
+    ASSERT_EQ_INT(-16, opts.gsm.dx);
+    ASSERT_EQ_INT(15, opts.gsm.dy);
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/G.ISO", "-lba=0x") != 0);
+    ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/G.ISO",
+                           "-gsm=0:0:0:0:0:0:-0x:0") != 0);
 
     /* Invalid -elf=, -discid=, -core=, -media= */
     ASSERT_TRUE(PARSE_ARGS(&opts, err, "retroplore", "-bsd=usb", "-dvd=/DVD/G.ISO", "-elf=") != 0);

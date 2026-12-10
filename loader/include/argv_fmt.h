@@ -5,6 +5,9 @@
 
 #include <stddef.h>
 
+/* EE ExecPS2 / crt0.s _args string payload capacity (bytes including NULs). */
+#define RETROPLORE_EXECPS2_ARGS_MAX 256u
+
 /**
  * Format ee_core argv for Official OPL 0.9.3 (VMC=1, GSM=1, CHEAT=1).
  * Populates argv_out[0..4] pointing into pool and sets argv_out[5] = NULL.

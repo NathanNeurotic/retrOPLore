@@ -83,12 +83,20 @@ int main(int argc, char **argv){
 	ModStorageEnd = (void*)_strtoui(_strtok(NULL, " "));
 	i++;
 
-	argv[i][11]=0x00; // fix for 8+3 filename.
-	_strcpy(ElfPath, "cdrom0:\\");
-	_strcat(ElfPath, argv[i]);
-	_strcat(ElfPath, ";1");
-	strncpy(GameID, argv[i], sizeof(GameID) - 1);
-	GameID[sizeof(GameID) - 1] = '\0';
+	{
+		char Startup[12];
+		int k;
+
+		for (k = 0; k < 11 && argv[i][k] != '\0'; k++)
+			Startup[k] = argv[i][k];
+		Startup[k] = '\0';
+
+		_strcpy(ElfPath, "cdrom0:\\");
+		_strcat(ElfPath, Startup);
+		_strcat(ElfPath, ";1");
+		strncpy(GameID, Startup, sizeof(GameID) - 1);
+		GameID[sizeof(GameID) - 1] = '\0';
+	}
 	DPRINTF("Elf path = '%s'\n", ElfPath);
 	DPRINTF("Game ID = '%s'\n", GameID);
 

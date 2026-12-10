@@ -296,7 +296,6 @@ static int init_smb_for_coredir(const retroplore_opts_t *opts, char *errbuf, siz
     int netman_loaded_now = 0;
     int smap_loaded_now = 0;
     int ps2ip_loaded_now = 0;
-    int ps2ips_loaded_now = 0;
     int smbman_was_loaded = iop_mod_loaded("smbman");
     smbLogOn_in_t logon;
     smbOpenShare_in_t openshare;
@@ -324,7 +323,7 @@ static int init_smb_for_coredir(const retroplore_opts_t *opts, char *errbuf, siz
 
     if (ensure_irx_buf("ps2ip", "TCP/IP Stack", ps2ip_irx, size_ps2ip_irx, &ps2ip_loaded_now, errbuf, errlen) != 0)
         return -1;
-    if (ensure_irx_buf("ps2ips", "TCP/IP_Stack_RPC", ps2ips_irx, size_ps2ips_irx, &ps2ips_loaded_now, errbuf, errlen) != 0)
+    if (ensure_irx_buf("ps2ips", "TCP/IP_Stack_RPC", ps2ips_irx, size_ps2ips_irx, NULL, errbuf, errlen) != 0)
         return -1;
 
     if (!smbman_was_loaded) {

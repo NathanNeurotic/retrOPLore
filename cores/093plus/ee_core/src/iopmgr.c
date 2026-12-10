@@ -44,8 +44,24 @@ static void ResetIopSpecial(const char *args, unsigned int arglen)
 
     CopyToIop(IOPRP_img, length_rounded, pIOP_buffer);
 
-    *(void **)(UNCACHED_SEG(&((unsigned char *)imgdrv_irx)[0x180])) = pIOP_buffer;
-    *(u32 *)(UNCACHED_SEG(&((unsigned char *)imgdrv_irx)[0x184])) = size_IOPRP_img;
+    {
+        unsigned int off;
+        int patched_img = 0;
+        int patched_siz = 0;
+
+        for (off = 0; off + sizeof(u32) <= size_imgdrv_irx; off += sizeof(u32)) {
+            volatile u32 *slot = (volatile u32 *)(UNCACHED_SEG(&((unsigned char *)imgdrv_irx)[off]));
+            if (!patched_img && *slot == 0xDEC1DEC1u) {
+                *slot = (u32)pIOP_buffer;
+                patched_img = 1;
+            } else if (!patched_siz && *slot == 0xDEC2DEC2u) {
+                *slot = (u32)size_IOPRP_img;
+                patched_siz = 1;
+            }
+            if (patched_img && patched_siz)
+                break;
+        }
+    }
 
     LoadMemModule(0, imgdrv_irx, size_imgdrv_irx, 0, NULL);
 

@@ -94,7 +94,7 @@ int retroplore_launch_093(
     unsigned int mod_end;
     unsigned int mem_limit;
     char *argv[6];
-    char argv_pool[512];
+    char argv_pool[RETROPLORE_EXECPS2_ARGS_MAX];
     int argc;
 
     if (!opts || !cdvdman_settings || settings_size == 0u) {
@@ -223,7 +223,7 @@ int retroplore_launch_093(
 
     argc = retroplore_format_093_argv(opts, mod_start, mod_end, argv, argv_pool, sizeof(argv_pool));
     if (argc < 0) {
-        launch_set_err(errbuf, errlen, "failed to format 093 ee_core argv");
+        launch_set_err(errbuf, errlen, "failed to format 093 ee_core argv (exceeds 256-byte ExecPS2 limit or invalid opts)");
         goto fail;
     }
 

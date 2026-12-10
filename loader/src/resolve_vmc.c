@@ -351,6 +351,12 @@ static int resolve_hdd_slot(const char *raw_path, int slot, retroplore_hdd_vmc_i
         printf("warning: VMC slot %d invalid PFS path '%s'; skipping\n", slot, raw_path);
         return -1;
     }
+    for (i = 0u; rel[i] != '\0'; i++) {
+        if (rel[i] == '\\')
+            rel[i] = '/';
+    }
+    while (rel[0] == '/' && rel[1] == '/')
+        memmove(rel, rel + 1, strlen(rel));
 
     snprintf(hdd_part, sizeof(hdd_part), "hdd0:%s", part);
     if (fileXioGetStat(hdd_part, &pstat) < 0) {
@@ -447,15 +453,16 @@ static int resolve_hdd_slot(const char *raw_path, int slot, retroplore_hdd_vmc_i
     }
 
     for (i = 0u; i < inode->number_data - 1u; i++) {
-        if (inode->data[1u + i].subpart > nsub) {
-            printf("warning: VMC slot %d '%s' extent subpart %u out of range; skipping\n",
-                   slot, raw_path, (unsigned int)inode->data[1u + i].subpart);
-            memset(out, 0, sizeof(*out));
-            return -1;
-        }
         out->blocks[i].number = inode->data[1u + i].number;
         out->blocks[i].subpart = inode->data[1u + i].subpart;
         out->blocks[i].count = inode->data[1u + i].count;
+    }
+    if (retroplore_vmc_validate_hdd_extents(
+            out->blocks, inode->number_data - 1u, nsub, out->specs.card_size) != 0) {
+        printf("warning: VMC slot %d '%s' has invalid or truncated PFS extents; skipping\n",
+               slot, raw_path);
+        memset(out, 0, sizeof(*out));
+        return -1;
     }
 
     out->active = 1;

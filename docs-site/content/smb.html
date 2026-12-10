@@ -18,5 +18,5 @@
 <p>Here <code>cli.c</code> splits <code>/PS2/DVD/SLUS_200.62.ISO</code> into <code>smb_prefix="PS2"</code>, <code>media=0x14</code> (DVD), and <code>filename="SLUS_200.62.ISO"</code>. Specifying a conflicting <code>-smb-prefix=</code> fails validation.</p>
 
 <h2 id="smb-fastpath">Bootstrap probe vs fast-path</h2>
-<p>If <code>-elf=</code> and <code>-media=</code> are already known (plus <code>-parts=&lt;1..10&gt;</code> when <code>-ul</code> is set), <code>resolve_smb.c</code> skips loading bootstrap <code>netman</code>/<code>smap</code>/<code>ps2ip</code>/<code>smbman</code> entirely and jumps straight to core handoff.</p>
+<p>If <code>-elf=</code> and explicit <code>-media=</code> are set (with <code>-layer1=</code> for DVD images, plus <code>-parts=&lt;1..10&gt;</code> when <code>-ul</code> is set), <code>resolve_smb.c</code> skips loading bootstrap <code>netman</code>/<code>smap</code>/<code>ps2ip</code>/<code>smbman</code> entirely and jumps straight to core handoff.</p>
 <p>When metadata probing is required, bootstrap loads <code>ps2dev9</code>, <code>netman</code>, <code>smap</code>, <code>ps2ip</code>, <code>ps2ips</code>, and <code>smbman</code>, logs onto the share (trying NTLM password hashes first, then plaintext), reads ISO9660/<code>SYSTEM.CNF</code>, and cleanly logs off before low EE RAM is wiped.</p>

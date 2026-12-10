@@ -15,11 +15,11 @@
 <tr><td><code>-mc1=&lt;path&gt;</code></td><td>Empty</td><td>Slot 1 VMC image on the active <code>-bsd=</code> device (max 255 bytes).</td></tr>
 <tr><td><code>-logo</code></td><td>Off</td><td>Prepends <code>rom0:PS2LOGO</code> before game ELF (<code>093plus</code> only).</td></tr>
 <tr><td><code>-dbc</code></td><td>Off</td><td>Enables EE core debug colors and 1.5s red screen (<code>0x0000FF</code>) on fatal bootstrap error.</td></tr>
-<tr><td><code>-exit=&lt;path&gt;</code></td><td><code>Browser</code></td><td>IGR exit ELF path (max 63 bytes). <code>Browser</code> exits to OSDSYS.</td></tr>
+<tr><td><code>-exit=&lt;path&gt;</code></td><td><code>Browser</code></td><td>IGR exit ELF path (max 31 bytes, no spaces or tabs). <code>Browser</code> exits to OSDSYS.</td></tr>
 <tr><td><code>-lba=&lt;lba0&gt;[,...]</code></td><td>None</td><td>1..10 comma-separated 32-bit LBAs (decimal or <code>0x</code> hex). ATA accepts max 1.</td></tr>
 <tr><td><code>-lba48=0|1</code></td><td>Auto-probed</td><td>Forces 28-bit (<code>0</code>) or 48-bit (<code>1</code>) ATA LBA mode.</td></tr>
 <tr><td><code>-dma=&lt;mode&gt;</code></td><td><code>udma4</code></td><td>Accepts <code>mdma0..2</code> and <code>udma0..4</code>; see caveat below.</td></tr>
-<tr><td><code>-hdd-spindown=&lt;0..255&gt;</code></td><td><code>0</code></td><td>HDD idle standby timeout in minutes (<code>HDIOC_IDLE</code>).</td></tr>
+<tr><td><code>-hdd-spindown=&lt;0..255&gt;</code></td><td><code>0</code></td><td>HDD idle standby timeout in minutes (converted to ATA <code>HDIOC_IDLE</code> units).</td></tr>
 <tr><td><code>-hdpro</code></td><td>Off</td><td>Uses <code>hdd_hdpro_cdvdman.irx</code> (ATA fast-path only).</td></tr>
 <tr><td><code>-media=cd|dvd</code></td><td>Auto-probed</td><td>Forces CD (<code>0x12</code>) or DVD (<code>0x14</code>) media type.</td></tr>
 <tr><td><code>-layer1=&lt;lsn&gt;</code></td><td>Auto-probed</td><td>DVD9 Layer 1 start sector (32-bit unsigned).</td></tr>

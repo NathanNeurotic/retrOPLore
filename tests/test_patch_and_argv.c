@@ -527,6 +527,62 @@ static int test_argv_error_cases(void)
 
     ASSERT_TRUE(retroplore_format_093_argv(NULL, 1, 2, argv093, pool, sizeof(pool)) < 0);
     ASSERT_TRUE(retroplore_format_093plus_argv(NULL, 1, 2, 3, 4, argvplus, pool, sizeof(pool)) < 0);
+
+    /* Enforce 256-byte ExecPS2 _args payload cap even when caller supplies a larger pool */
+    {
+        retroplore_opts_t big_opts;
+        char err[256] = {0};
+        char *cli_big[] = {
+            "retroplore", "-bsd=smb", "-dvd=/DVD/GAME.ISO",
+            "-elf=cdrom0:\\VERY_LONG_SUBDIR_NAME\\ANOTHER_DIR\\SLUS_200.62;1",
+            "-logo", "-exit=mc0:/BOOT/123456789012345678901",
+            "-hdd-spindown=255", "-gc=1234567",
+            "-smb-ip=192.168.100.100", "-smb-share=PS2SMB",
+            "-ip=192.168.100.100", "-nm=255.255.255.255", "-gw=192.168.100.254",
+            "-ethmode=4",
+            "-gsm=1:2:1:18446744073709551615:18446744073709551615:4294967295:-2147483648:-2147483648:1:1:1"
+        };
+        ASSERT_EQ_INT(0, retroplore_parse_cli(15, cli_big, &big_opts, err, sizeof(err)));
+        ASSERT_TRUE(retroplore_format_093plus_argv(
+                        &big_opts, 0x80011000u, 0x80012000u, 0x00097000u, 0x000B0000u,
+                        argvplus, pool, sizeof(pool)) < 0);
+
+        /* Force > 256 bytes on 093 path as well */
+        memset(&big_opts, 0, sizeof(big_opts));
+        big_opts.bsd = BSD_SMB;
+        strcpy(big_opts.ps2_ip, "255.255.255.255");
+        strcpy(big_opts.ps2_nm, "255.255.255.255");
+        strcpy(big_opts.ps2_gw, "255.255.255.255");
+        strcpy(big_opts.elf, "cdrom0:\\SLUS_200.62;1");
+        memset(big_opts.exit_path, 'A', sizeof(big_opts.exit_path) - 1u);
+        big_opts.exit_path[sizeof(big_opts.exit_path) - 1u] = '\0';
+        big_opts.gsm_enabled = 1;
+        big_opts.gsm.interlace = -2147483647;
+        big_opts.gsm.mode = -2147483647;
+        big_opts.gsm.ffmd = -2147483647;
+        big_opts.gsm.display = 18446744073709551615ULL;
+        big_opts.gsm.syncv = 18446744073709551615ULL;
+        big_opts.gsm.smode2 = 4294967295u;
+        big_opts.gsm.dx = -2147483647;
+        big_opts.gsm.dy = -2147483647;
+        /* Measure exact serialized bytes on 093 and verify exact cap enforcement */
+        {
+            size_t total_093 = 0;
+            int k;
+            big_opts.hdd_spindown = 255;
+            big_opts.eth_mode = 4;
+            big_opts.compat_mask = 0xFFu;
+            ASSERT_EQ_INT(5, retroplore_format_093_argv(
+                                 &big_opts, 0xFFFFFFFFu, 0xFFFFFFFFu, argv093, pool, sizeof(pool)));
+            for (k = 0; k < 5; k++)
+                total_093 += strlen(argv093[k]) + 1u;
+            ASSERT_TRUE(total_093 <= RETROPLORE_EXECPS2_ARGS_MAX);
+            ASSERT_TRUE(retroplore_format_093_argv(
+                            &big_opts, 0xFFFFFFFFu, 0xFFFFFFFFu, argv093, pool, total_093 - 1u) < 0);
+            ASSERT_EQ_INT(5, retroplore_format_093_argv(
+                                 &big_opts, 0xFFFFFFFFu, 0xFFFFFFFFu, argv093, pool, total_093));
+        }
+    }
     return 0;
 }
 

@@ -377,6 +377,43 @@ static int test_superblock_validation(void)
     return 0;
 }
 
+static int test_hdd_extent_validation(void)
+{
+    retroplore_hdd_pfs_block_t blocks[RETROPLORE_VMC_MAX_HDD_BLOCKS];
+
+    memset(blocks, 0, sizeof(blocks));
+    blocks[0].number = 0x10u;
+    blocks[0].subpart = 0u;
+    blocks[0].count = 1024u; /* 1024 * 16 = 16384 pages (8 MiB) */
+    ASSERT_EQ_INT(0, retroplore_vmc_validate_hdd_extents(blocks, 1u, 0u, 16384u));
+
+    /* Split across two extents and subpartition 1 */
+    blocks[0].count = 512u;
+    blocks[1].number = 0x20u;
+    blocks[1].subpart = 1u;
+    blocks[1].count = 512u;
+    ASSERT_EQ_INT(0, retroplore_vmc_validate_hdd_extents(blocks, 2u, 1u, 16384u));
+
+    /* Truncated extents (< card_size) must be rejected so ATA LBA 0 is never hit */
+    blocks[1].count = 511u;
+    ASSERT_EQ_INT(-1, retroplore_vmc_validate_hdd_extents(blocks, 2u, 1u, 16384u));
+
+    /* Zero-count extent must be rejected */
+    blocks[1].count = 0u;
+    ASSERT_EQ_INT(-1, retroplore_vmc_validate_hdd_extents(blocks, 2u, 1u, 8192u));
+
+    /* Out-of-range subpart must be rejected */
+    blocks[1].count = 512u;
+    blocks[1].subpart = 2u;
+    ASSERT_EQ_INT(-1, retroplore_vmc_validate_hdd_extents(blocks, 2u, 1u, 16384u));
+
+    /* Empty or null extent list */
+    ASSERT_EQ_INT(-1, retroplore_vmc_validate_hdd_extents(blocks, 0u, 1u, 16384u));
+    ASSERT_EQ_INT(-1, retroplore_vmc_validate_hdd_extents(NULL, 1u, 1u, 16384u));
+
+    return 0;
+}
+
 static int test_vmc_path_formatting(void)
 {
     char out[128];
@@ -482,6 +519,7 @@ int main(void)
     RUN_TEST(test_patch_mcemu_error_cases);
     RUN_TEST(test_cross_device_checks);
     RUN_TEST(test_superblock_validation);
+    RUN_TEST(test_hdd_extent_validation);
     RUN_TEST(test_vmc_path_formatting);
     RUN_TEST(test_gsm_093_vs_093plus_end_to_end);
 

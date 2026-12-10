@@ -22,7 +22,7 @@
 <table class="matrix">
 <thead><tr><th>Area</th><th>Behavior</th></tr></thead>
 <tbody>
-<tr><td>Physical console status</td><td>Builds and 30 host unit tests pass; on-console hardware validation is pending.</td></tr>
+<tr><td>Physical console status</td><td>Builds and 31 host unit tests pass; on-console hardware validation is pending.</td></tr>
 <tr><td><code>093plus</code> GSM <code>dx</code>/<code>dy</code></td><td>Upstream <code>093plus/ee_core</code> parses <code>dx</code> and <code>dy</code> with <code>_strtoui</code>, so negative offsets wrap to unsigned integers (<code>093</code> uses signed <code>_strtoi</code>).</td></tr>
 <tr><td><code>-dma=</code> on ATA</td><td>CLI validates <code>mdma0..2</code> and <code>udma0..4</code>, yet bootstrap does not bundle <code>xhdd.irx</code> or call <code>HDIOC_SETMODE</code>.</td></tr>
 <tr><td>Mode 8 / <code>-logo</code></td><td>Mode 8 (<code>Hide DEV9</code>) is <code>093</code>-only; <code>-logo</code> is <code>093plus</code>-only. Passing either to the other core logs a warning and continues.</td></tr>

@@ -12,6 +12,7 @@
 #include <netman.h>
 #include <ps2ips.h>
 #include <ps2smb.h>
+#include <smod.h>
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -32,8 +33,6 @@ extern unsigned int size_smbman_irx;
 
 #define SMB_UL_PART_SECTORS 0x80000u
 #define SMB_SECTOR_SIZE     2048u
-
-static int g_smb_stack_loaded = 0;
 
 static void set_err(char *errbuf, size_t errlen, const char *fmt, ...)
 {
@@ -108,75 +107,111 @@ static int map_eth_link_mode(uint8_t eth_mode)
     }
 }
 
-static int load_irx_buf(const char *name, void *buf, unsigned int size, char *errbuf, size_t errlen)
+static int iop_mod_loaded(const char *iop_name)
+{
+    smod_mod_info_t info;
+    return smod_get_mod_by_name(iop_name, &info) != 0;
+}
+
+static int ensure_irx_buf(
+    const char *label,
+    const char *iop_mod_name,
+    void *buf,
+    unsigned int size,
+    int *out_loaded_now,
+    char *errbuf,
+    size_t errlen)
 {
     int mod_res = 0;
-    int id = SifExecModuleBuffer(buf, size, 0, NULL, &mod_res);
+    int id;
 
+    if (out_loaded_now)
+        *out_loaded_now = 0;
+
+    if (iop_mod_name && iop_mod_loaded(iop_mod_name))
+        return 0;
+
+    id = SifExecModuleBuffer(buf, size, 0, NULL, &mod_res);
     if (id < 0) {
-        set_err(errbuf, errlen, "failed to load %s IRX (%d)", name, id);
+        set_err(errbuf, errlen, "failed to load %s IRX (%d)", label, id);
         return -1;
     }
+
+    if (out_loaded_now)
+        *out_loaded_now = 1;
     return 0;
 }
 
 static int load_smb_stack(const retroplore_opts_t *opts, char *errbuf, size_t errlen)
 {
-    t_ip_info ip_info;
-    u32 ip_addr = 0, nm_addr = 0, gw_addr = 0;
-    int i;
+    int netman_loaded_now = 0;
+    int smap_loaded_now = 0;
+    int ps2ip_loaded_now = 0;
 
-    if (parse_ipv4_u32(opts->ps2_ip, &ip_addr) != 0 ||
-        parse_ipv4_u32(opts->ps2_nm, &nm_addr) != 0 ||
-        parse_ipv4_u32(opts->ps2_gw, &gw_addr) != 0) {
-        set_err(errbuf, errlen, "invalid PS2 IP/netmask/gateway configuration");
+    if (ensure_irx_buf("ps2dev9", "dev9", ps2dev9_irx, size_ps2dev9_irx, NULL, errbuf, errlen) != 0)
         return -1;
-    }
 
-    if (!g_smb_stack_loaded) {
-        if (load_irx_buf("ps2dev9", ps2dev9_irx, size_ps2dev9_irx, errbuf, errlen) != 0)
-            return -1;
-        if (load_irx_buf("netman", netman_irx, size_netman_irx, errbuf, errlen) != 0)
-            return -1;
+    if (ensure_irx_buf("netman", "Network_Manager", netman_irx, size_netman_irx, &netman_loaded_now, errbuf, errlen) != 0)
+        return -1;
+    if (netman_loaded_now)
         NetManInit();
-        if (load_irx_buf("smap", smap_irx, size_smap_irx, errbuf, errlen) != 0)
-            return -1;
+
+    if (ensure_irx_buf("smap", "SMAP_driver", smap_irx, size_smap_irx, &smap_loaded_now, errbuf, errlen) != 0)
+        return -1;
+    if (smap_loaded_now) {
         NetManSetMainIF("sm0");
         NetManSetLinkMode(map_eth_link_mode(opts->eth_mode));
-        if (load_irx_buf("ps2ip", ps2ip_irx, size_ps2ip_irx, errbuf, errlen) != 0)
-            return -1;
-        if (load_irx_buf("ps2ips", ps2ips_irx, size_ps2ips_irx, errbuf, errlen) != 0)
-            return -1;
-        ps2ip_init();
-        if (load_irx_buf("smbman", smbman_irx, size_smbman_irx, errbuf, errlen) != 0)
-            return -1;
-        g_smb_stack_loaded = 1;
     }
+
+    if (ensure_irx_buf("ps2ip", "TCP/IP Stack", ps2ip_irx, size_ps2ip_irx, &ps2ip_loaded_now, errbuf, errlen) != 0)
+        return -1;
+    if (ensure_irx_buf("ps2ips", "TCP/IP_Stack_RPC", ps2ips_irx, size_ps2ips_irx, NULL, errbuf, errlen) != 0)
+        return -1;
+
+    if (ps2ip_loaded_now) {
+        t_ip_info ip_info;
+        u32 ip_addr = 0, nm_addr = 0, gw_addr = 0;
+        int i;
+
+        if (parse_ipv4_u32(opts->ps2_ip, &ip_addr) != 0 ||
+            parse_ipv4_u32(opts->ps2_nm, &nm_addr) != 0 ||
+            parse_ipv4_u32(opts->ps2_gw, &gw_addr) != 0) {
+            set_err(errbuf, errlen, "invalid PS2 IP/netmask/gateway configuration");
+            return -1;
+        }
+
+        ps2ip_init();
+
+        if (ps2ip_getconfig("sm0", &ip_info) < 0) {
+            memset(&ip_info, 0, sizeof(ip_info));
+            memcpy(ip_info.netif_name, "sm0", 4);
+        }
+        ip_info.ipaddr.s_addr = ip_addr;
+        ip_info.netmask.s_addr = nm_addr;
+        ip_info.gw.s_addr = gw_addr;
+        ip_info.dhcp_enabled = 0;
+
+        if (ps2ip_setconfig(&ip_info) < 0) {
+            set_err(errbuf, errlen, "ps2ip_setconfig failed for sm0");
+            return -1;
+        }
+
+        for (i = 0; i < 50; i++) {
+            if (NetManIoctl(NETMAN_NETIF_IOCTL_GET_LINK_STATUS, NULL, 0, NULL, 0) == NETMAN_NETIF_ETH_LINK_STATE_UP)
+                break;
+            DelayThread(100000);
+        }
+        if (i == 50) {
+            set_err(errbuf, errlen, "Ethernet link did not come up");
+            return -1;
+        }
+    }
+
+    if (ensure_irx_buf("smbman", "smbman", smbman_irx, size_smbman_irx, NULL, errbuf, errlen) != 0)
+        return -1;
 
     fileXioInit();
-
-    if (ps2ip_getconfig("sm0", &ip_info) < 0) {
-        memset(&ip_info, 0, sizeof(ip_info));
-        memcpy(ip_info.netif_name, "sm0", 4);
-    }
-    ip_info.ipaddr.s_addr = ip_addr;
-    ip_info.netmask.s_addr = nm_addr;
-    ip_info.gw.s_addr = gw_addr;
-    ip_info.dhcp_enabled = 0;
-
-    if (ps2ip_setconfig(&ip_info) < 0) {
-        set_err(errbuf, errlen, "ps2ip_setconfig failed for sm0");
-        return -1;
-    }
-
-    for (i = 0; i < 50; i++) {
-        if (NetManIoctl(NETMAN_NETIF_IOCTL_GET_LINK_STATUS, NULL, 0, NULL, 0) == NETMAN_NETIF_ETH_LINK_STATE_UP)
-            return 0;
-        DelayThread(100000);
-    }
-
-    set_err(errbuf, errlen, "Ethernet link did not come up");
-    return -1;
+    return 0;
 }
 
 static int smb_connect_share(const retroplore_opts_t *opts, char *errbuf, size_t errlen)
@@ -340,9 +375,10 @@ int retroplore_resolve_smb(
     if (opts->has_discid)
         memcpy(smb->common.DiscID, opts->discid, 5);
 
-    /* Fast-path bypass when ELF, media type, and (-ul) part count are already known. */
-    if (opts->elf[0] != '\0' && smb->common.media != RETROPLORE_MEDIA_UNSET &&
-        (!opts->is_ul || opts->ul_parts > 0)) {
+    /* Fast-path bypass only when ELF, explicit -media=, (-ul) parts, and (CD or -layer1=) are known. */
+    if (opts->elf[0] != '\0' && (!opts->is_ul || opts->ul_parts > 0) &&
+        opts->media_explicit &&
+        (smb->common.media == RETROPLORE_MEDIA_CD || opts->layer1 != 0u)) {
         smb->common.NumParts = opts->is_ul ? (uint8_t)opts->ul_parts : 1u;
         return 0;
     }

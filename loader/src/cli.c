@@ -85,12 +85,19 @@ static int parse_u64_token(const char *tok, uint64_t *out)
 {
     char *end = NULL;
     unsigned long long val;
+    int base = 10;
 
     if (!tok || tok[0] == '\0' || !is_ascii_digit(tok[0]))
         return -1;
 
+    if (tok[0] == '0' && (tok[1] == 'x' || tok[1] == 'X')) {
+        if (hex_nibble(tok[2]) < 0)
+            return -1;
+        base = 16;
+    }
+
     errno = 0;
-    val = strtoull(tok, &end, 0);
+    val = strtoull(tok, &end, base);
     if (errno != 0 || end == tok || *end != '\0')
         return -1;
 
@@ -114,6 +121,7 @@ static int parse_i32_token(const char *tok, int32_t *out)
     char *end = NULL;
     long long val;
     const char *p = tok;
+    int base = 10;
 
     if (!tok || tok[0] == '\0')
         return -1;
@@ -122,8 +130,14 @@ static int parse_i32_token(const char *tok, int32_t *out)
     if (!is_ascii_digit(*p))
         return -1;
 
+    if (p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) {
+        if (hex_nibble(p[2]) < 0)
+            return -1;
+        base = 16;
+    }
+
     errno = 0;
-    val = strtoll(tok, &end, 0);
+    val = strtoll(tok, &end, base);
     if (errno != 0 || end == tok || *end != '\0')
         return -1;
     if (val < (long long)INT32_MIN || val > (long long)INT32_MAX)
@@ -205,7 +219,7 @@ static void strip_ul_dot00(char *path)
 
     base = path;
     for (s = path; *s; s++) {
-        if (*s == '/' || *s == '\\')
+        if (*s == '/' || *s == '\\' || *s == ':')
             base = s + 1;
     }
 
@@ -225,11 +239,10 @@ static int normalize_elf_path(const char *val, char *out, size_t cap, char *errb
         return -1;
     }
 
-    if (ascii_strncasecmp(p, "cdrom0:", 7) == 0) {
+    if (ascii_strncasecmp(p, "cdrom0:", 7) == 0)
         p += 7;
-        while (*p == '/' || *p == '\\')
-            p++;
-    }
+    while (*p == '/' || *p == '\\')
+        p++;
 
     if (copy_bounded(inner, sizeof(inner), p) != 0) {
         set_err(errbuf, errlen, "-elf= path is too long");
@@ -743,8 +756,17 @@ static int parse_single_flag(const char *arg, retroplore_opts_t *out, char *errb
         return 0;
     }
     if (strncmp(arg, "-exit=", 6) == 0) {
-        if (arg[6] == '\0' || copy_bounded(out->exit_path, sizeof(out->exit_path), arg + 6) != 0) {
+        const char *v = arg + 6;
+        if (v[0] == '\0') {
             set_err(errbuf, errlen, "invalid or oversized -exit= path");
+            return -1;
+        }
+        if (strchr(v, ' ') != NULL || strchr(v, '\t') != NULL) {
+            set_err(errbuf, errlen, "-exit= path cannot contain spaces or tabs");
+            return -1;
+        }
+        if (copy_bounded(out->exit_path, sizeof(out->exit_path), v) != 0) {
+            set_err(errbuf, errlen, "oversized -exit= path (max %zu bytes)", sizeof(out->exit_path) - 1u);
             return -1;
         }
         return 0;
@@ -793,6 +815,7 @@ static int parse_single_flag(const char *arg, retroplore_opts_t *out, char *errb
             set_err(errbuf, errlen, "invalid -media= '%s' (expected cd or dvd)", arg + 7);
             return -1;
         }
+        out->media_explicit = 1;
         return 0;
     }
     if (strncmp(arg, "-layer1=", 8) == 0) {

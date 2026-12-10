@@ -101,6 +101,17 @@ int retroplore_vmc_validate_superblock(
     retroplore_vmc_spec_t *out_specs);
 
 /**
+ * Validate HDD PFS extent table (non-empty, within nsub, count > 0, and
+ * summed blocks * 16 pages >= card_size) so truncated extents never map to ATA LBA 0.
+ * Returns 0 on success, -1 on error.
+ */
+int retroplore_vmc_validate_hdd_extents(
+    const retroplore_hdd_pfs_block_t *blocks,
+    size_t num_extents,
+    uint32_t nsub,
+    uint32_t card_size);
+
+/**
  * Format a USB VMC path into "mass0:/..." form.
  * Returns 0 on success, -1 on invalid/cross-device/oversized path.
  */

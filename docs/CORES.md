@@ -11,8 +11,8 @@
 | `ps2.yaml` targets | 20 targets (`eecore_093plus` + 19 IRXs) | 15 targets (`eecore_093` + 14 IRXs) |
 | Compile flags | `VMC + GSM + CHEAT` (`IGS`/`PADEMU` omitted) | `VMC + GSM + CHEAT` (`IGS` omitted) |
 | `ee_core` `_ftext` | `0x00088000` | `0x00088000` |
-| `ee_core` `_end_bss` | `0x000958fc` (`55,548` bytes used) | `0x000958fc` (`55,548` bytes used) |
-| `ee_core` `_stack_size` | `0x00001704` (`5,892` bytes to `0x00097000`) | `0x00001704` (`5,892` bytes to `0x00097000`) |
+| `ee_core` `_end_bss` | `0x0009597c` (`55,676` bytes used) | `0x000959fc` (`55,804` bytes used) |
+| `ee_core` `_stack_size` | `0x00001684` (`5,764` bytes to `0x00097000`) | `0x00001604` (`5,636` bytes to `0x00097000`) |
 | Low EE RAM wipe | `0x00084000`..`0x00100000` | `0x00082000`..`0x00100000` |
 | SPU reset | External `resetspu.irx` | Inline in `ee_core/src/spu.c` |
 | IOP pre-wipe helper | `cleareffects.irx` executed before wipe | None |
@@ -20,6 +20,7 @@
 | EE `patch_list` entries | 83 entries + Bink/MPEG video skip | 52 entries |
 | Kernel hooks | `initLoadExecPS2` + `initInitializeUserMemory` | Inline `ee_core` kernel hooks |
 | Special module placement | `SLUS_209.77` / `SLPM_656.32` at `0x01FC7000` | Standard `0x00097000` (or Mode 7) |
+| Startup ELF path | Full `cdrom0:\<path>;1` (`argv[6]`/`argv[7]`) | Root `cdrom0:\<11-char>;1` only (`argv[2]`, ignores subdirs) |
 | Mode 8 (`Hide DEV9`) | Logged and ignored (`compat_mask & 0x7Fu`) | Supported |
 | `-logo` (`rom0:PS2LOGO`) | Supported (`argv[6] = rom0:PS2LOGO`) | Logged and ignored |
 
@@ -30,10 +31,10 @@
 ```text
 0x00000000 - 0x00081FFF   EE Kernel & Syscalls
 0x00082000 - 0x00087FFF   Wiped before handoff (093 wipes from 0x00082000; 093plus from 0x00084000)
-0x00088000 - 0x000958FC   eecore_093 / eecore_093plus (.text .. .bss, 55,548 B)
-0x000958FC - 0x00097000   ee_core stack (5,892 B headroom; ASSERT(_stack_size >= 0xC00))
+0x00088000 - 0x000959FC   eecore_093plus / eecore_093 (.text .. .bss; 0x0009597C / 0x000959FC)
+0x0009597C - 0x00097000   ee_core stack (5,764 B on 093plus, 5,636 B on 093; ASSERT(_stack_size >= 0xC00))
 0x00097000 - 0x00FFFFFF   ModuleStorage (default; up to 0x01000000)
-0x01000000 - 0x0113AD98   retrOPLore.elf bootstrap (.text .. _end; ASSERT(_end < 0x01C00000))
+0x01000000 - 0x0113B68C   retrOPLore.elf bootstrap (.text .. _end; ASSERT(_end < 0x01C00000))
 0x01C00000 - (RAM - 16K)  Mode 7 High ModuleStorage (-gc=7)
 0x01FC7000                093plus special ModuleStorage for SLUS_209.77 & SLPM_656.32
 ```
@@ -72,7 +73,7 @@ Because `retrOPLore.elf` links at `0x01000000` and asserts `_end < 0x01C00000`, 
 ### `093` Wire Layout (`argc = 5`)
 - `argv[0]`: `"<MODE> <DisableDebug> <ExitPath> <HDDSpindown> <IP> <NM> <GW> <EthMode> 0 <EnableGSM>"`
 - `argv[1]`: `"<ModStorageStart> <ModStorageEnd>"`
-- `argv[2]`: `"<GameID>"` (bare filename without `cdrom0:\` or `;1`, max 11 chars)
+- `argv[2]`: `"<GameID>"` (bare root filename without `cdrom0:\` or `;1`, max 11 chars; `093` always builds `cdrom0:\<11-char>;1` and cannot launch subdirectory ELFs)
 - `argv[3]`: `"<CompatMask>"` (`0..255`)
 - `argv[4]`: `"0"` when GSM is off, or 8 space-separated fields `"<interlace> <mode> <ffmd> <display> <syncv> <smode2> <dx> <dy>"`
 

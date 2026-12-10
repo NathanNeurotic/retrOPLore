@@ -16,11 +16,11 @@
 | `-mc1=<path>` | Empty | Slot 1 VMC image on the active `-bsd=` device (max 255 bytes) |
 | `-logo` | Off | Boot `rom0:PS2LOGO` before game ELF (`093plus` only) |
 | `-dbc` | Off | Enable EE core debug colors and 1.5s red screen (`0x0000FF`) on fatal bootstrap error |
-| `-exit=<path>` | `Browser` | In-Game Reset (IGR) exit ELF path (max 63 bytes) |
+| `-exit=<path>` | `Browser` | In-Game Reset (IGR) exit ELF path (max 31 bytes, no spaces or tabs) |
 | `-lba=<lba0>[,...]` | None | Pre-resolved 32-bit LBA(s): 1..10 on USB, max 1 on ATA |
 | `-lba48=0\|1` | Auto-probed | Force 28-bit (`0`) or 48-bit (`1`) ATA LBA mode |
 | `-dma=<mode>` | `udma4` | ATA DMA token (`mdma0..2`, `udma0..4`); see caveat below |
-| `-hdd-spindown=<0..255>` | `0` | HDD idle standby timeout in minutes (`HDIOC_IDLE`) |
+| `-hdd-spindown=<0..255>` | `0` | HDD idle standby timeout in minutes (converted to ATA `HDIOC_IDLE` units) |
 | `-hdpro` | Off | Use `hdd_hdpro_cdvdman.irx` (`-bsd=ata` fast-path only) |
 | `-media=cd\|dvd` | Auto-probed | Disc media type (`0x12` CD or `0x14` DVD) |
 | `-layer1=<lsn>` | Auto-probed | DVD9 Layer 1 start sector (`uint32_t`) |
@@ -118,7 +118,7 @@ Prepends `rom0:PS2LOGO` before the game ELF in `ee_core` `argv` on `-core=093plu
 Enables debug screen colors in `ee_core` (`DisableDebug = 0`). During bootstrap, if a fatal error occurs with `-dbc` set, `retrOPLore` sets `GS_BGCOLOUR` (`0x120000E0`) to red (`0x0000FF`) for ~1.5 seconds (`15 * 100000` us), prints `[ps2rig] exit=1`, and returns `1`.
 
 ### `-exit=<path>`
-Sets the ELF path executed on IGR (`Browser` by default, max 63 bytes). Passing `Browser` clears `ExitPath` in `ee_core` so IGR returns to the PS2 Browser / OSDSYS.
+Sets the ELF path executed on IGR (`Browser` by default, max 31 bytes, no spaces or tabs). Passing `Browser` clears `ExitPath` in `ee_core` so IGR returns to the PS2 Browser / OSDSYS.
 
 ---
 
@@ -132,7 +132,7 @@ Accepts 1 to 10 comma-separated 32-bit unsigned decimal or `0x`-hex LBAs (`<= 0x
 ### `-ul` and `-parts=<1..10>`
 Enables USBExtreme split-part mode (`.00` through `.09`, each part `0x80000` 2048-byte sectors = 1 GiB).
 - On USB, `resolve_usb.c` opens `.00`..`.09` until the end of parts and fails if `.0a` (an 11th part) exists.
-- On SMB, when `-elf=`, `-media=`, and `-parts=<1..10>` are all present, `resolve_smb.c` skips connecting to the SMB share during bootstrap.
+- On SMB, when `-elf=`, explicit `-media=` (`cd` or `-layer1=` for DVD), and `-parts=<1..10>` (for `-ul`) are all present, `resolve_smb.c` skips connecting to the SMB share during bootstrap.
 
 ### `-lba48=0|1`
 Overrides 48-bit ATA LBA detection (`0` = 28-bit LBA, `1` = 48-bit LBA). Required for `-hdpro`; optional for standard ATA (which otherwise probes `HDIOC_ISLBA48`).
@@ -143,7 +143,7 @@ Parses and validates the ATA DMA mode into `opts.dma_mode` (default `udma4` / `0
 > **Caveat:** `resolve_hdd.c` does not bundle `xhdd.irx` ATAD pre-init or issue `HDIOC_SETMODE` during bootstrap, and `cdvdman_settings_hdd` carries no DMA field. `atad.c` in `hdd_cdvdman` runs with its built-in DMA configuration.
 
 ### `-hdd-spindown=<0..255>`
-Sets the ATA idle standby timeout in minutes (default `0`). Passed to `hdd0:` via `HDIOC_IDLE` and to `ee_core` via `argv[0]`.
+Sets the ATA idle standby timeout in minutes (default `0`). `resolve_hdd.c` converts minutes to ATA `HDIOC_IDLE` Sector Count units before issuing the ioctl to `hdd0:` (`0` = disabled, `1..20` min -> `minutes * 12` in 5-second steps, `21..29` min -> `240` for 20 minutes, `30..255` min -> `240 + (minutes / 30)` in 30-minute steps, capped at `251`), and passes the raw minute value to `ee_core` via `argv[0]`.
 
 ### `-hdpro`
 Selects `hdd_hdpro_cdvdman.irx`. Fast-path only in v1: requires `-bsd=ata`, exactly 1 `-lba=`, `-elf=`, and `-lba48=0|1`. Skips loading `ps2dev9`/`ps2atad`/`ps2hdd` during bootstrap. VMC (`-mc0=`/`-mc1=`) is unsupported with `-hdpro` and skipped with a warning.
