@@ -1,0 +1,37 @@
+<h1>Per-File Overrides (<code>-coredir=</code>)</h1>
+<p class="lead">Swap any individual embedded ELF or IRX at runtime without recompiling <code>retrOPLore.elf</code>, enabling quick GCC 3.2.3 vs GCC 15 A/B testing on hardware.</p>
+
+<h2 id="how-it-works">How <code>-coredir=</code> works</h2>
+<p>When <code>-coredir=&lt;dir&gt;</code> is set, <code>loader/src/coredir.c</code> looks up each module by its flat upstream filename before falling back to the embedded copy. Missing files fall back silently to the built-in binary; loaded override blobs are capped at 4 MiB.</p>
+
+<h2 id="supported-devices">Supported override devices</h2>
+<table class="matrix">
+<thead><tr><th>Prefix</th><th>Bootstrap Drivers Loaded</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td><code>host:</code></td><td>Uses active PS2Link <code>host:</code> device</td><td><code>-coredir=host:opl093</code></td></tr>
+<tr><td><code>mass:</code> / <code>mass0:</code></td><td><code>usbd</code>, <code>bdm</code>, <code>usbmass_bd</code>, <code>bdmfs_fatfs</code></td><td><code>-coredir=mass:/retroplore_test</code></td></tr>
+<tr><td><code>hdd0:&lt;part&gt;:pfs:/...</code></td><td><code>ps2dev9</code>, <code>ps2atad</code>, <code>ps2hdd</code>, <code>ps2fs</code></td><td><code>-coredir=hdd0:+OPL:pfs:/cores</code></td></tr>
+<tr><td><code>pfs0:/...</code> / <code>pfs:/...</code></td><td>Same as above; defaults to partition <code>+OPL</code></td><td><code>-coredir=pfs0:/cores</code></td></tr>
+<tr><td><code>smb:</code></td><td>Reuses <code>-smb-ip=</code>, <code>-smb-share=</code>, credentials, static IP</td><td><code>-coredir=smb:/cores</code></td></tr>
+<tr><td><code>mc0:</code> / <code>mc1:</code></td><td>Loads <code>rom0:SIO2MAN</code> and <code>rom0:MCMAN</code></td><td><code>-coredir=mc0:/OPL</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="filenames">Override filenames</h2>
+<p>Place files directly inside the override directory using flat upstream names (no <code>_093</code> or <code>_093plus</code> suffix):</p>
+<ul>
+<li><b>EE core:</b> <code>ee_core.elf</code></li>
+<li><b>Storage drivers:</b> <code>usb_cdvdman.irx</code>, <code>hdd_cdvdman.irx</code>, <code>hdd_hdpro_cdvdman.irx</code>, <code>smb_cdvdman.irx</code></li>
+<li><b>Core IOP modules:</b> <code>cdvdfsv.irx</code>, <code>udnl.irx</code>, <code>imgdrv.irx</code>, <code>eesync.irx</code>, <code>usbd.irx</code></li>
+<li><b>Network &amp; VMC:</b> <code>smap_ingame.irx</code>, <code>SMSTCPIP.irx</code>, <code>smbinit.irx</code>, <code>usb_mcemu.irx</code>, <code>hdd_mcemu.irx</code>, <code>smb_mcemu.irx</code></li>
+<li><b><code>093plus</code> extras:</b> <code>resetspu.irx</code>, <code>cleareffects.irx</code>, <code>apemodpatch.irx</code>, <code>f2techioppatch.irx</code>, <code>iremsndpatch.irx</code></li>
+</ul>
+
+<h2 id="ab-testing">GCC 3.2.3 A/B testing workflow</h2>
+<ol>
+<li>Copy a single upstream GCC 3.2.3 binary (for example <code>ee_core.elf</code> or <code>usb_cdvdman.irx</code>) into <code>mass:/retroplore_test/</code>.</li>
+<li>Launch <code>retrOPLore.elf</code> with <code>-coredir=mass:/retroplore_test</code>.</li>
+<li>Check console output for <code>coredir: loaded override 'mass0:/retroplore_test/ee_core.elf' (...)</code>.</li>
+<li>All other modules remain on the embedded GCC 15 builds, isolating regressions down to a single binary.</li>
+</ol>
+<div class="callout info"><div class="h">Shutdown Before Handoff</div><code>retroplore_coredir_shutdown()</code> closes active <code>smb0:</code> shares and unmounts <code>pfs0:</code> before low EE RAM is wiped and <code>ExecPS2</code> runs.</div>

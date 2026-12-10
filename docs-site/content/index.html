@@ -1,0 +1,38 @@
+<div class="hero hero-retro">
+<img class="hero-logo" src="assets/retroplore-logo.svg" alt="retrOPLore logo: Legacy OPL 0.9.3 and 0.9.3+ External Loader Core" width="640" height="160" decoding="async">
+<h1>retrOPLore <span class="g">Documentation</span></h1>
+<p class="lead">A standalone PlayStation 2 external loader core embedding Official Open PS2 Loader <code>0.9.3</code> (<code>d3cf63262</code>) and final pre-newlib <code>0.9.3+</code> (<code>3dca735ec</code>) at <code>0x00088000</code>, with self-resolving USB, APA/HDL HDD, and SMBv1 bootstrap drivers.</p>
+<div class="sys-strip"><div class="sys-strip-row"><span class="sys-pill">OPL 0.9.3+ (3dca735ec)</span><span class="sys-pill">OPL 0.9.3 (d3cf63262)</span><span class="sys-pill">0x00088000 EE CORE</span><span class="sys-pill">MODE 7 (0x01C00000)</span></div><div class="sys-strip-row"><span class="sys-pill">USB FAT32 / exFAT</span><span class="sys-pill">APA / HDL HDD</span><span class="sys-pill">SMBv1 STATIC IP</span><span class="sys-pill">VMC mcemu + GSM</span><span class="sys-pill">-coredir= OVERRIDES</span></div></div>
+<div class="btn-row"><a class="btn" href="getting-started.html">Getting Started</a><a class="btn ghost" href="cli.html">CLI Reference</a></div>
+</div>
+
+<div class="callout warn"><div class="h">Pending Hardware Verification</div><code>retrOPLore.elf</code> (390,336 bytes packed with <code>ps2pack</code>) compiles cleanly under <code>ps2build</code> GCC and passes all 30 C99 host unit tests (4 suites under both <code>gcc</code> and <code>clang -pedantic -std=c99</code>). Physical PlayStation 2 console testing has not run yet.</div>
+
+<h2 id="why-retroplore">Why retrOPLore exists</h2>
+<p>Modern Open PS2 Loader (v1.1.0+ and <a href="https://github.com/NathanNeurotic/RiptOPL" target="_blank" rel="noopener">RiptOPL</a>) relocated <code>ee_core</code> to <code>0x00084000</code>, replaced the zero-BDM monolithic USB driver (<code>mass_driver.c</code>) with the BDM stack, and dropped Mode 7 high module storage (<code>0x01C00000</code>). Some PS2 titles rely on <code>0.9.3</code> or pre-newlib <code>0.9.3+</code> memory placement, kernel hooks, IOP reset behavior, or low-overhead monolithic drivers.</p>
+<p><code>retrOPLore.elf</code> keeps both legacy cores inside one Neutrino-style headless ELF linked at <code>0x01000000</code> so external launchers such as RiptOPL, NHDDL, and custom scripts can invoke legacy OPL cores on demand.</p>
+
+<h2 id="explore">Documentation map</h2>
+<div class="grid">
+<a class="tile" href="getting-started.html"><span class="icon icon-start"></span><b>Getting Started</b><span>Build, test, and run your first USB, HDD, or SMB launch command</span></a>
+<a class="tile" href="cli.html"><span class="icon icon-settings-pergame"></span><b>CLI Reference</b><span>Every flag in cli.c, defaults, bounds, and runtime caveats</span></a>
+<a class="tile" href="cores.html"><span class="icon icon-neutrino"></span><b>Cores: 093plus vs 093</b><span>Memory map at 0x00088000, IOP patches, and ee_core wire ABI</span></a>
+<a class="tile" href="usb.html"><span class="icon icon-usb"></span><b>USB (FAT32 &amp; exFAT)</b><span>Bootstrap BDM LBA resolution, -ul parts, and 32-bit limits</span></a>
+<a class="tile" href="hdd.html"><span class="icon icon-hdd"></span><b>Internal APA / HDL HDD</b><span>hdl: lookup, -lba48, spindown, and -hdpro fast-path</span></a>
+<a class="tile" href="smb.html"><span class="icon icon-smb"></span><b>SMBv1 Network Shares</b><span>Static IP requirements, OPL folder rules, and fast-path</span></a>
+<a class="tile" href="coredir.html"><span class="icon icon-folder"></span><b>-coredir= Overrides</b><span>Swap individual ELF/IRX files at runtime for GCC 3.2.3 A/B tests</span></a>
+<a class="tile" href="troubleshooting.html"><span class="icon icon-troubleshoot"></span><b>Troubleshooting &amp; VMC</b><span>VMC mcemu rules, GSM quirks, -dbc blue screen, and error codes</span></a>
+<a class="tile" href="credits.html"><span class="icon icon-credits"></span><b>Credits &amp; Licenses</b><span>AFL-3.0 licensing, OPL contributors, PS2SDK, and PS2BUILD</span></a>
+</div>
+
+<h2 id="architecture-summary">Architecture summary</h2>
+<table class="matrix" data-sortable>
+<thead><tr><th>Component</th><th>Details</th></tr></thead>
+<tbody>
+<tr><td>Bootstrap loader</td><td><code>retrOPLore.elf</code> links at <code>0x01000000</code> (<code>_end = 0x0113ad98</code>, asserting <code>_end &lt; 0x01C00000</code>) and embeds 35 legacy core targets plus PS2SDK bootstrap drivers.</td></tr>
+<tr><td><code>093plus</code> core</td><td>20 targets from Official OPL commit <code>3dca735ec</code> (May 2020): <code>eecore_093plus</code> at <code>0x00088000</code>, <code>resetspu.irx</code>, <code>cleareffects.irx</code>, 3 per-game IOP patches, 83 EE patch entries, and <code>initLoadExecPS2</code> / <code>initInitializeUserMemory</code> kernel hooks.</td></tr>
+<tr><td><code>093</code> core</td><td>15 targets from Official OPL commit <code>d3cf63262</code> (Oct 2015): <code>eecore_093</code> at <code>0x00088000</code>, inline SPU reset, 52 EE patch entries, Mode 8 (<code>Hide DEV9</code>), and <code>0x00082000..0x00100000</code> low-RAM wipe.</td></tr>
+<tr><td>Storage resolvers</td><td><code>resolve_usb.c</code> (FAT32/exFAT single-extent LBA + ISO9660 probe), <code>resolve_hdd.c</code> (APA/HDL lookup + <code>HDIOC_ISLBA48</code>), and <code>resolve_smb.c</code> (SMBv1 static IP + share probing).</td></tr>
+<tr><td>VMC &amp; GSM</td><td><code>resolve_vmc.c</code> validates 512-byte PS2 Memory Card superblocks and patches <code>mcemu</code> slots on the active <code>-bsd=</code> device. <code>argv_fmt.c</code> passes 8-field (<code>093</code>) or 11-field (<code>093plus</code>) GSM settings.</td></tr>
+</tbody>
+</table>

@@ -1,0 +1,81 @@
+{
+  "site": {
+    "title": "retrOPLore Docs",
+    "brand": "retrOPLore",
+    "subtitle": "PLAYSTATION 2 // LEGACY OPL EXTERNAL CORE",
+    "repo": "https://github.com/NathanNeurotic/retrOPLore",
+    "pages_url": "https://nathanneurotic.github.io/retrOPLore/"
+  },
+  "sections": [
+    {
+      "name": "Start",
+      "pages": [
+        [
+          "index",
+          "Home",
+          "home"
+        ],
+        [
+          "getting-started",
+          "Getting Started",
+          "start"
+        ]
+      ]
+    },
+    {
+      "name": "Core & CLI",
+      "pages": [
+        [
+          "cli",
+          "CLI Reference",
+          "settings-pergame"
+        ],
+        [
+          "cores",
+          "Cores: 093plus vs 093",
+          "neutrino"
+        ],
+        [
+          "coredir",
+          "-coredir= Overrides",
+          "folder"
+        ]
+      ]
+    },
+    {
+      "name": "Storage Backends",
+      "pages": [
+        [
+          "usb",
+          "USB (FAT32 & exFAT)",
+          "usb"
+        ],
+        [
+          "hdd",
+          "Internal APA / HDL HDD",
+          "hdd"
+        ],
+        [
+          "smb",
+          "SMBv1 Network Shares",
+          "smb"
+        ]
+      ]
+    },
+    {
+      "name": "Reference",
+      "pages": [
+        [
+          "troubleshooting",
+          "Troubleshooting & VMC",
+          "troubleshoot"
+        ],
+        [
+          "credits",
+          "Credits & Licenses",
+          "credits"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+<h1>USB (FAT32 &amp; exFAT)</h1>
+<p class="lead"><code>resolve_usb.c</code> mounts FAT32 or exFAT USB drives with modern BDM drivers, resolves contiguous 32-bit raw LBAs, probes ISO9660 metadata, and hands off to the zero-BDM <code>usb_cdvdman</code> driver.</p>
+
+<h2 id="how-usb-works">Bootstrap vs in-game driver split</h2>
+<ol>
+<li><b>Bootstrap resolution:</b> <code>retrOPLore.elf</code> loads <code>usbd.irx</code>, <code>bdm.irx</code>, <code>usbmass_bd.irx</code>, and <code>bdmfs_fatfs.irx</code>, giving full FAT32 and exFAT read support while scanning the drive.</li>
+<li><b>Extent &amp; bounds check:</b> Using <code>USBMASS_IOCTL_GET_LBA</code> and <code>USBMASS_IOCTL_GET_FRAGLIST</code>, the resolver verifies that the image occupies one contiguous extent (<code>frags == 1</code>) and finishes at or below <code>0xFFFFFFFF</code>.</li>
+<li><b>ISO9660 probe:</b> Unless overridden via CLI, <code>iso_meta.c</code> reads the Primary Volume Descriptor, resolves <code>SYSTEM.CNF</code> (<code>BOOT2 = ...</code>), infers CD vs DVD media, and detects DVD9 Layer 1 PVDs.</li>
+<li><b>IOP reset handoff:</b> The IOP resets into legacy <code>udnl.irx</code> + patched <code>IOPRP.img</code> + zero-BDM <code>usb_cdvdman.irx</code> + PS2SDK <code>usbd.irx</code>, passing raw 32-bit <code>LBAs[10]</code> directly to <code>mass_driver.c</code>.</li>
+</ol>
+
+<h2 id="usb-formats">Supported USB image formats</h2>
+<h3 id="plain-iso">Contiguous ISO (FAT32 or exFAT)</h3>
+<pre><code>retrOPLore.elf -bsd=usb -dvd=mass:/DVD/SLUS_200.62.ISO</code></pre>
+<p>FAT32 limits single files to 4 GiB minus 1 byte. exFAT lifts that filesystem ceiling, allowing single-file DVD9 ISOs as long as the image stays unfragmented and below the 2 TiB 32-bit sector LBA limit.</p>
+
+<h3 id="ul-parts">USBExtreme split parts (<code>-ul</code>)</h3>
+<pre><code>retrOPLore.elf -bsd=usb -ul -dvd=mass:/ul.AABBCCDD.SLUS_200.62</code></pre>
+<p><code>cli.c</code> strips a trailing <code>.00</code> if provided, and <code>resolve_usb.c</code> opens <code>.00</code> through <code>.09</code> (up to 10 parts, 1 GiB / <code>0x80000</code> sectors each). Each part must be contiguous and within 32-bit LBA bounds; if an 11th part (<code>.0a</code>) exists, bootstrap aborts cleanly.</p>
+
+<h3 id="fast-path">Pre-resolved LBA fast-path</h3>
+<p>Frontends that already know the raw LBA(s), startup ELF, and media type can skip loading the bootstrap USB/FATFS drivers completely:</p>
+<pre><code>retrOPLore.elf -bsd=usb -lba=123456 -elf=SLUS_200.62 -media=dvd</code></pre>
+<p>Non-<code>-ul</code> fast-path requires 1 <code>-lba=</code> value; <code>-ul</code> accepts 1 to 10 comma-separated 32-bit LBAs.</p>
+
+<h2 id="usb-limits">Hard limits</h2>
+<div class="callout warn"><div class="h">32-bit LBA and Contiguity Limits</div>
+<ul>
+<li>Fragmented ISOs or fragmented <code>-ul</code> parts fail fast with a nonzero exit code instead of corrupting reads in game.</li>
+<li>Files with any sector above <code>0xFFFFFFFF</code> (&gt; 2 TiB at 512-byte sectors) fail fast rather than truncating to 32 bits.</li>
+<li>Images exceeding 10 <code>-ul</code> parts fail fast (<code>cdvdman_settings_usb.LBAs[10]</code>).</li>
+</ul>
+</div>

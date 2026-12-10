@@ -1,0 +1,41 @@
+<h1>Getting Started</h1>
+<p class="lead">Build <code>retrOPLore.elf</code> from source, verify the 30 host unit tests, and invoke the loader from a PS2 launcher or command script.</p>
+
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li><b>Build toolchain:</b> <a href="https://git.techwritescode.dev/ps2" target="_blank" rel="noopener">PS2BUILD</a> (<code>--toolchain gcc</code>) with <code>ps2.yaml</code>.</li>
+<li><b>Host unit tests:</b> <code>gcc</code> or <code>clang</code> on <code>PATH</code> (no PS2 SDK needed).</li>
+<li><b>Target hardware:</b> PlayStation 2 console with a supported storage medium (USB mass storage, internal APA HDD, or SMBv1 share). Hardware testing for v1 is still pending.</li>
+</ul>
+
+<h2 id="building">Build and test from source</h2>
+<p>On Windows PowerShell, run the build wrapper to compile all 35 legacy core binaries plus the packed bootstrap ELF:</p>
+<pre><code>powershell -ExecutionPolicy Bypass -File build.ps1</code></pre>
+<p><code>build.ps1</code> runs <code>ps2build build -c ps2.yaml -o build-gcc --toolchain gcc</code> and copies <code>build-gcc\bin\retroplore-packed.elf</code> to <code>dist\retrOPLore.elf</code> (390,336 bytes).</p>
+<p>Run the C99 host unit test suite (<code>test_cli</code>, <code>test_iso_meta</code>, <code>test_patch_and_argv</code>, <code>test_vmc_and_gsm</code>; 30 tests total):</p>
+<pre><code>powershell -ExecutionPolicy Bypass -File tests/run_host_tests.ps1</code></pre>
+
+<h2 id="first-launches">First launch examples</h2>
+<p>Pass <code>-bsd=</code>, <code>-dvd=</code> (or fast-path metadata), and optional core, VMC, compatibility, and GSM flags.</p>
+
+<h3 id="usb-example">USB ISO (FAT32 or exFAT)</h3>
+<pre><code>retrOPLore.elf -bsd=usb -dvd=mass:/DVD/SLUS_200.62.ISO</code></pre>
+<p>By default, <code>retrOPLore</code> selects <code>-core=093plus</code>, mounts USB via bootstrap BDM/FATFS drivers, checks that the ISO occupies one contiguous extent below the 32-bit LBA ceiling, probes <code>SYSTEM.CNF</code>, wipes low EE RAM, and boots zero-BDM <code>usb_cdvdman</code>.</p>
+
+<h3 id="hdd-example">Internal APA / HDL HDD with Mode 7 and VMC</h3>
+<pre><code>retrOPLore.elf -bsd=ata -dvd=hdl:PP.HDL.GAME -gc=7 -mc0=hdd0:+OPL:pfs:/VMC/SLUS_200.62_0.bin</code></pre>
+
+<h3 id="smb-example">SMBv1 network share (static IP)</h3>
+<pre><code>retrOPLore.elf -bsd=smb -dvd=/DVD/SLUS_200.62.ISO \
+  -smb-ip=192.168.1.10 -smb-share=PS2SMB -smb-user=guest \
+  -ip=192.168.1.50 -nm=255.255.255.0 -gw=192.168.1.1</code></pre>
+
+<h3 id="core-093-example">Switching to OPL 0.9.3 with debug colors</h3>
+<pre><code>retrOPLore.elf -core=093 -bsd=usb -dvd=mass:/DVD/SLUS_200.62.ISO -gc=136 -dbc</code></pre>
+
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li><a href="cli.html">CLI Reference</a>: full flag syntax, defaults, and parser validation rules.</li>
+<li><a href="cores.html">Cores: 093plus vs 093</a>: memory layout and differences between the two embedded cores.</li>
+<li><a href="coredir.html">-coredir= Overrides</a>: load external ELF/IRX binaries at runtime for A/B testing.</li>
+</ul>

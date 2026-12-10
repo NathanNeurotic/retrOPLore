@@ -1,0 +1,19 @@
+<h1>Internal APA / HDL HDD</h1>
+<p class="lead"><code>resolve_hdd.c</code> supports HDLoader APA partitions by name (<code>hdl:&lt;partition&gt;</code>), direct APA header LBA fast-path, automatic 48-bit LBA probing, spindown control, and HDPro.</p>
+
+<h2 id="hdl-lookup">Partition lookup and metadata probing</h2>
+<p>Without <code>-lba=</code>, <code>resolve_hdd.c</code> loads <code>ps2dev9.irx</code>, <code>ps2atad.irx</code>, and <code>ps2hdd.irx</code>, checks <code>HDIOC_STATUS</code>, and scans <code>hdd0:</code> for a non-subpartition <code>APA_TYPE_HDL</code> entry matching <code>-dvd=</code>:</p>
+<pre><code>retrOPLore.elf -bsd=ata -dvd=hdl:PP.HDL.GAME -gc=7</code></pre>
+<p>The partition header LBA is computed as <code>dirent.stat.private_5 + (0x100000 + 4096) / 512</code>. When <code>-elf=</code>, <code>-layer1=</code>, or <code>-media=</code> are omitted, <code>resolve_hdd.c</code> reads the 1024-byte <code>hdl_apa_header_t</code> at that LBA via <code>HDIOC_READSECTOR</code> to populate <code>startup</code>, <code>layer1_start</code>, and <code>discType</code>.</p>
+
+<h2 id="lba48-and-spindown">48-bit LBA, spindown, and DMA</h2>
+<ul>
+<li><b>48-bit LBA (<code>-lba48=0|1</code>):</b> Auto-probed via <code>HDIOC_ISLBA48</code> unless overridden. Stored in <code>cdvdman_settings_hdd.common.media</code> (<code>0</code> or <code>1</code>).</li>
+<li><b>Spindown (<code>-hdd-spindown=&lt;0..255&gt;</code>):</b> Issued to <code>hdd0:</code> via <code>HDIOC_IDLE</code> and passed to <code>ee_core</code> in <code>argv[0]</code>.</li>
+<li><b>DMA (<code>-dma=</code>):</b> <code>cli.c</code> accepts <code>mdma0..2</code> and <code>udma0..4</code> (default <code>udma4</code>), yet <code>resolve_hdd.c</code> does not bundle <code>xhdd.irx</code> ATAD pre-init or issue <code>HDIOC_SETMODE</code>, and <code>cdvdman_settings_hdd</code> has no DMA field.</li>
+</ul>
+
+<h2 id="hdpro">HDPro fast-path (<code>-hdpro</code>)</h2>
+<p>Pass <code>-hdpro</code> to select <code>hdd_hdpro_cdvdman.irx</code>. In v1, <code>-hdpro</code> runs strictly in fast-path mode and skips loading <code>ps2dev9</code>/<code>ps2atad</code>/<code>ps2hdd</code>:</p>
+<pre><code>retrOPLore.elf -bsd=ata -hdpro -lba=264192 -elf=SLUS_200.62 -lba48=1</code></pre>
+<p>All three of <code>-lba=</code> (single value), <code>-elf=</code>, and <code>-lba48=0|1</code> are required. VMC (<code>-mc0=</code> / <code>-mc1=</code>) is unsupported under <code>-hdpro</code> and skipped with a warning.</p>

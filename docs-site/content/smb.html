@@ -1,0 +1,22 @@
+<h1>SMBv1 Network Shares</h1>
+<p class="lead"><code>resolve_smb.c</code> connects over Ethernet using static IP configuration, resolves OPL-layout ISO or USBExtreme paths, and hands off to <code>SMSTCPIP</code>, <code>smap-ingame</code>, <code>smbinit</code>, and <code>smb_cdvdman</code>.</p>
+
+<h2 id="network-requirements">Required network flags</h2>
+<p>Because legacy <code>SMSTCPIP</code> and the v1 bootstrap stack include no DHCP client, every <code>-bsd=smb</code> launch must supply:</p>
+<ul>
+<li><code>-ip=&lt;ipv4&gt;</code>, <code>-nm=&lt;ipv4&gt;</code>, <code>-gw=&lt;ipv4&gt;</code> (static PS2 IPv4, subnet mask, gateway)</li>
+<li><code>-smb-ip=&lt;ipv4&gt;</code> and <code>-smb-share=&lt;name&gt;</code> (SMBv1 server IP and share, max 31 bytes)</li>
+<li><code>-dvd=&lt;path&gt;</code> (OPL share path)</li>
+</ul>
+<p>Optional flags: <code>-smb-port=</code> (default <code>445</code>), <code>-smb-prefix=</code> (max 31 bytes), <code>-smb-user=</code> (max 31 bytes), <code>-smb-pass=</code> (max 31 bytes; empty uses <code>NO_PASSWORD</code>), and <code>-ethmode=0..4</code>.</p>
+
+<h2 id="share-layout">OPL share folder rules</h2>
+<p>Unmodified legacy <code>device-smb.c</code> reads from <code>CD/&lt;file&gt;</code> or <code>DVD/&lt;file&gt;</code> inside the share (with an optional <code>-smb-prefix=</code> subfolder), or from <code>ul.&lt;CRC&gt;.&lt;GameID&gt;</code> split parts when <code>-ul</code> is set:</p>
+<pre><code>retrOPLore.elf -bsd=smb -dvd=/PS2/DVD/SLUS_200.62.ISO \
+  -smb-ip=192.168.1.10 -smb-share=PS2SMB -smb-user=guest \
+  -ip=192.168.1.50 -nm=255.255.255.0 -gw=192.168.1.1</code></pre>
+<p>Here <code>cli.c</code> splits <code>/PS2/DVD/SLUS_200.62.ISO</code> into <code>smb_prefix="PS2"</code>, <code>media=0x14</code> (DVD), and <code>filename="SLUS_200.62.ISO"</code>. Specifying a conflicting <code>-smb-prefix=</code> fails validation.</p>
+
+<h2 id="smb-fastpath">Bootstrap probe vs fast-path</h2>
+<p>If <code>-elf=</code> and <code>-media=</code> are already known (plus <code>-parts=&lt;1..10&gt;</code> when <code>-ul</code> is set), <code>resolve_smb.c</code> skips loading bootstrap <code>netman</code>/<code>smap</code>/<code>ps2ip</code>/<code>smbman</code> entirely and jumps straight to core handoff.</p>
+<p>When metadata probing is required, bootstrap loads <code>ps2dev9</code>, <code>netman</code>, <code>smap</code>, <code>ps2ip</code>, <code>ps2ips</code>, and <code>smbman</code>, logs onto the share (trying NTLM password hashes first, then plaintext), reads ISO9660/<code>SYSTEM.CNF</code>, and cleanly logs off before low EE RAM is wiped.</p>

@@ -1,0 +1,76 @@
+<h1>CLI Reference</h1>
+<p class="lead">Complete flag reference matching <code>loader/src/cli.c</code> and <code>loader/include/cli.h</code>. Invalid combinations fail fast with a diagnostic message and exit code <code>1</code>.</p>
+
+<h2 id="flag-table">All CLI flags</h2>
+<table class="matrix" data-sortable>
+<thead><tr><th>Flag</th><th>Default</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>-bsd=usb|ata|smb</code></td><td>Required</td><td>Selects storage backend family (<code>BSD_USB</code>, <code>BSD_ATA</code>, <code>BSD_SMB</code>).</td></tr>
+<tr><td><code>-dvd=&lt;path&gt;</code></td><td>Empty</td><td>ISO path, <code>hdl:&lt;partition&gt;</code>, or SMB share path (max 255 bytes).</td></tr>
+<tr><td><code>-elf=&lt;startup&gt;</code></td><td>Auto-probed</td><td>Startup executable (max 63 bytes). Normalized to <code>cdrom0:\&lt;path&gt;;1</code>.</td></tr>
+<tr><td><code>-core=093|093plus</code></td><td><code>093plus</code></td><td>Selects embedded OPL <code>0.9.3</code> or OPL <code>0.9.3+</code> core.</td></tr>
+<tr><td><code>-coredir=&lt;path&gt;</code></td><td>Empty</td><td>Directory of flat override binaries (max 255 bytes). See <a href="coredir.html">-coredir= Overrides</a>.</td></tr>
+<tr><td><code>-gc=&lt;digits&gt;</code></td><td><code>0</code></td><td>Compatibility modes using digits <code>1..8</code> (for example <code>-gc=1367</code>).</td></tr>
+<tr><td><code>-mc0=&lt;path&gt;</code></td><td>Empty</td><td>Slot 0 VMC image on the active <code>-bsd=</code> device (max 255 bytes).</td></tr>
+<tr><td><code>-mc1=&lt;path&gt;</code></td><td>Empty</td><td>Slot 1 VMC image on the active <code>-bsd=</code> device (max 255 bytes).</td></tr>
+<tr><td><code>-logo</code></td><td>Off</td><td>Prepends <code>rom0:PS2LOGO</code> before game ELF (<code>093plus</code> only).</td></tr>
+<tr><td><code>-dbc</code></td><td>Off</td><td>Enables EE core debug colors and 1.5s blue screen on fatal bootstrap error.</td></tr>
+<tr><td><code>-exit=&lt;path&gt;</code></td><td><code>Browser</code></td><td>IGR exit ELF path (max 63 bytes). <code>Browser</code> exits to OSDSYS.</td></tr>
+<tr><td><code>-lba=&lt;lba0&gt;[,...]</code></td><td>None</td><td>1..10 comma-separated 32-bit LBAs (decimal or <code>0x</code> hex). ATA accepts max 1.</td></tr>
+<tr><td><code>-lba48=0|1</code></td><td>Auto-probed</td><td>Forces 28-bit (<code>0</code>) or 48-bit (<code>1</code>) ATA LBA mode.</td></tr>
+<tr><td><code>-dma=&lt;mode&gt;</code></td><td><code>udma4</code></td><td>Accepts <code>mdma0..2</code> and <code>udma0..4</code>; see caveat below.</td></tr>
+<tr><td><code>-hdd-spindown=&lt;0..255&gt;</code></td><td><code>0</code></td><td>HDD idle standby timeout in minutes (<code>HDIOC_IDLE</code>).</td></tr>
+<tr><td><code>-hdpro</code></td><td>Off</td><td>Uses <code>hdd_hdpro_cdvdman.irx</code> (ATA fast-path only).</td></tr>
+<tr><td><code>-media=cd|dvd</code></td><td>Auto-probed</td><td>Forces CD (<code>0x12</code>) or DVD (<code>0x14</code>) media type.</td></tr>
+<tr><td><code>-layer1=&lt;lsn&gt;</code></td><td>Auto-probed</td><td>DVD9 Layer 1 start sector (32-bit unsigned).</td></tr>
+<tr><td><code>-discid=&lt;10 hex&gt;</code></td><td><code>0000000000</code></td><td>5-byte <code>DiscID</code> in hex (must be 10 hex digits).</td></tr>
+<tr><td><code>-ul</code></td><td>Off</td><td>USBExtreme split-part mode (<code>.00</code>..<code>.09</code>).</td></tr>
+<tr><td><code>-parts=&lt;1..10&gt;</code></td><td>Auto-probed</td><td>Part count for SMB <code>-ul</code> fast-path bypass.</td></tr>
+<tr><td><code>-smb-ip=&lt;ipv4&gt;</code></td><td>Empty</td><td>SMBv1 server IPv4 address.</td></tr>
+<tr><td><code>-smb-port=&lt;1..65535&gt;</code></td><td><code>445</code></td><td>SMBv1 TCP port.</td></tr>
+<tr><td><code>-smb-share=&lt;name&gt;</code></td><td>Empty</td><td>SMBv1 share name (max 31 bytes).</td></tr>
+<tr><td><code>-smb-prefix=&lt;dir&gt;</code></td><td>Empty</td><td>Subfolder prefix inside the SMB share (max 31 bytes).</td></tr>
+<tr><td><code>-smb-user=&lt;user&gt;</code></td><td>Empty</td><td>SMBv1 username (max 31 bytes).</td></tr>
+<tr><td><code>-smb-pass=&lt;pass&gt;</code></td><td>Empty</td><td>SMBv1 password (max 31 bytes). Empty sends <code>NO_PASSWORD</code>.</td></tr>
+<tr><td><code>-ip=&lt;ipv4&gt;</code></td><td>Empty</td><td>Static PS2 IPv4 address (required for <code>-bsd=smb</code>).</td></tr>
+<tr><td><code>-nm=&lt;ipv4&gt;</code></td><td>Empty</td><td>Static PS2 subnet mask (required for <code>-bsd=smb</code>).</td></tr>
+<tr><td><code>-gw=&lt;ipv4&gt;</code></td><td>Empty</td><td>Static PS2 default gateway (required for <code>-bsd=smb</code>).</td></tr>
+<tr><td><code>-ethmode=&lt;0..4&gt;</code></td><td><code>0</code></td><td><code>0</code>=Auto, <code>1</code>=10M HDX, <code>2</code>=10M FDX, <code>3</code>=100M HDX, <code>4</code>=100M FDX.</td></tr>
+<tr><td><code>-gsm=&lt;fields&gt;</code></td><td>Off</td><td>8 or 11 colon-separated GSM video parameters.</td></tr>
+</tbody>
+</table>
+
+<h2 id="compat-modes">Compatibility modes (<code>-gc=</code>)</h2>
+<p><code>-gc=</code> accepts digits <code>1</code> through <code>8</code> in any order. Any character outside <code>1..8</code> or an empty value fails CLI parsing.</p>
+<table class="matrix">
+<thead><tr><th>Digit</th><th>Bitmask</th><th>Name</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td><code>1</code></td><td><code>0x01</code></td><td>Accurate Reads</td><td>Sets <code>IOPCORE_COMPAT_ACCU_READS</code> (<code>0x0008</code>) in <code>cdvdman</code>.</td></tr>
+<tr><td><code>2</code></td><td><code>0x02</code></td><td>Synchronous / Alt Read</td><td>Sets <code>IOPCORE_COMPAT_ALT_READ</code> (<code>0x0001</code>) in <code>cdvdman</code>.</td></tr>
+<tr><td><code>3</code></td><td><code>0x04</code></td><td>Unhook Syscalls</td><td>Removes <code>ee_core</code> syscall hooks after loading the game ELF.</td></tr>
+<tr><td><code>4</code></td><td><code>0x08</code></td><td>Skip Videos (0 PSS)</td><td>Sets <code>IOPCORE_COMPAT_0_PSS</code> (<code>0x0002</code>); <code>093plus</code> also enables Bink/MPEG skip.</td></tr>
+<tr><td><code>5</code></td><td><code>0x10</code></td><td>Emulate DVD-DL</td><td>Sets <code>IOPCORE_COMPAT_EMU_DVDDL</code> (<code>0x0004</code>).</td></tr>
+<tr><td><code>6</code></td><td><code>0x20</code></td><td>Disable IGR</td><td>Clears <code>IOPCORE_ENABLE_POFF</code> (<code>0x0100</code>) and disables In-Game Reset.</td></tr>
+<tr><td><code>7</code></td><td><code>0x40</code></td><td>High Module Storage</td><td>Places <code>ModuleStorage</code> at <code>0x01C00000</code> instead of <code>0x00097000</code>.</td></tr>
+<tr><td><code>8</code></td><td><code>0x80</code></td><td>Hide DEV9</td><td>Supported on <code>-core=093</code>; logged and ignored on <code>-core=093plus</code>.</td></tr>
+</tbody>
+</table>
+
+<h2 id="gsm">GSM flag format (<code>-gsm=</code>)</h2>
+<p>Pass 8 colon-separated fields (<code>interlace:mode:ffmd:display:syncv:smode2:dx:dy</code>) or 11 fields (appending <code>:k576p:dxdy:fieldfix</code>):</p>
+<pre><code>-gsm=0:2:1:0x0000000000000000:0x0000000000000000:0:0:0</code></pre>
+<ul>
+<li>On <code>-core=093plus</code>, an 8-field <code>-gsm=</code> value automatically emits a <code>:0:0:0</code> tail for fields 9..11.</li>
+<li>On <code>-core=093</code>, an 11-field <code>-gsm=</code> value prints a warning and drops fields 9..11.</li>
+<li><b>Quirk:</b> Upstream <code>093plus/ee_core/src/main.c</code> parses <code>dx_offset</code> and <code>dy_offset</code> with <code>_strtoui</code>, turning negative offsets into large unsigned integers. <code>093/ee_core/src/main.c</code> uses signed <code>_strtoi</code>.</li>
+</ul>
+
+<h2 id="caveats">Verified CLI caveats</h2>
+<div class="callout warn"><div class="h">Important Behavior Notes</div>
+<ul>
+<li><b><code>-dma=</code> parser vs runtime:</b> <code>cli.c</code> validates <code>mdma0..2</code> and <code>udma0..4</code>, yet <code>resolve_hdd.c</code> does not bundle <code>xhdd.irx</code> ATAD pre-init or issue <code>HDIOC_SETMODE</code>, and <code>cdvdman_settings_hdd</code> has no DMA field.</li>
+<li><b><code>-logo</code> core split:</b> Supported on <code>093plus</code>; warns and is ignored on <code>093</code>.</li>
+<li><b>Static IP on SMB:</b> <code>-bsd=smb</code> requires <code>-ip=</code>, <code>-nm=</code>, and <code>-gw=</code>; v1 includes no DHCP client.</li>
+<li><b><code>-hdpro</code> fast-path:</b> Requires <code>-bsd=ata</code>, one <code>-lba=</code>, <code>-elf=</code>, and <code>-lba48=0|1</code>; skips VMC.</li>
+</ul>
+</div>

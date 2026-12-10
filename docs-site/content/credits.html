@@ -1,0 +1,31 @@
+<h1>Credits &amp; Licenses</h1>
+<p class="lead"><code>retrOPLore</code> is licensed under the Academic Free License version 3.0 (<code>LICENSE</code>), preserving all upstream copyright headers and notices in <code>CREDITS</code>.</p>
+
+<h2 id="upstream-cores">Upstream Open PS2 Loader cores</h2>
+<ul>
+<li><a href="https://github.com/ps2homebrew/Open-PS2-Loader/tree/d3cf63262" target="_blank" rel="noopener"><b>Official Open PS2 Loader 0.9.3</b></a> (commit <code>d3cf63262</code>, Oct 2015, AFL-3.0): embedded under <code>cores/093/</code> (<code>ee_core</code>, <code>cdvdman</code>, <code>cdvdfsv</code>, <code>mcemu</code>, <code>SMSTCPIP</code>, <code>smap-ingame</code>, <code>smbinit</code>, <code>udnl</code>, <code>imgdrv</code>, <code>eesync</code>).</li>
+<li><a href="https://github.com/ps2homebrew/Open-PS2-Loader/tree/3dca735ec" target="_blank" rel="noopener"><b>Official Open PS2 Loader 0.9.3+</b></a> (commit <code>3dca735ec</code>, May 2020, pre-newlib, AFL-3.0): embedded under <code>cores/093plus/</code> (same modules plus <code>resetspu</code>, <code>cleareffects</code>, <code>apemodpatch</code>, <code>f2techioppatch</code>, and <code>iremsndpatch</code>).</li>
+<li><b>Shared <code>IOPRP.img</code></b> (SHA-1 <code>ba958d63766435bbbadc5452f75f807d5dc6e287</code>, AFL-3.0): patched in memory by <code>loader/src/ioprp.c</code>.</li>
+</ul>
+
+<h2 id="opl-contributors">Open PS2 Loader contributors (<code>CREDITS</code>)</h2>
+<ul>
+<li><b>HD Project 1.081 foundation:</b> Polo (<code>polo35580@hotmail.fr</code>)</li>
+<li><b>USB Advance adaptation &amp; UI:</b> Ifcaro (<code>taslokooo@gmail.com</code>)</li>
+<li><b>CDVDMAN, CDVDFSV, CDDEV, DISCID &amp; SMBMAN:</b> jimmikaelkael (<code>jimmikaelkael@wanadoo.fr</code>)</li>
+<li><b>NETLOG and core fixes:</b> misfire (<code>misfire@xploderfreax.de</code>)</li>
+<li><b>Main OPL developers:</b> Ifcaro, volca, jimmikaelkael, polo35, izdubar, hominem.te.esse, SP193</li>
+<li><b>Other OPL developers:</b> BatRastard, crazyc, dlanor, doctorxyz (GSM), reprep, belek666, Maximus32, misfire</li>
+<li><b>SMSUTILS, SMSMAP &amp; SMSTCPIP:</b> Eugene Plotnikov</li>
+<li><b>DEV9, ATAD &amp; derived <code>cdvdman</code> code:</b> Marcus R. Brown (AFL-2.0)</li>
+<li><b>DES encryption in <code>smbinit</code>:</b> Eric Young (<code>eay@mincom.oz.au</code>)</li>
+<li><b>QA &amp; OPL-CL:</b> RandQalan, yoshi314, EP, LocalH, lee4, El_Patas, ShaolinAssassin, algol, gledson999, jolek, zero35, icyson55</li>
+</ul>
+
+<h2 id="sdk-and-references">SDK, toolchain, and design references</h2>
+<ul>
+<li><a href="https://github.com/ps2dev/ps2sdk" target="_blank" rel="noopener"><b>PS2SDK / ps2dev</b></a> (AFL-2.0 core / component licenses): bootstrap IRX drivers (<code>iomanx</code>, <code>filexio</code>, <code>bdm</code>, <code>bdmfs_fatfs</code>, <code>usbd</code>, <code>usbmass_bd</code>, <code>ps2dev9</code>, <code>ps2atad</code>, <code>ps2hdd</code>, <code>ps2fs</code>, <code>netman</code>, <code>smap</code>, <code>ps2ip-nm</code>, <code>ps2ips-iop</code>, <code>smbman</code>, <code>poweroff</code>) and EE runtime libraries.</li>
+<li><a href="https://git.techwritescode.dev/ps2/ps2build" target="_blank" rel="noopener"><b>PS2BUILD SDK</b></a> by <a href="https://github.com/techwritescode" target="_blank" rel="noopener">techwritescode</a> and contributors: <code>ps2.yaml</code> build engine, GCC cross-toolchain, and <code>ps2pack</code>.</li>
+<li><a href="https://github.com/ps2max32/neutrino" target="_blank" rel="noopener"><b>Neutrino</b></a> by <a href="https://github.com/rickgaiser" target="_blank" rel="noopener">Rick Gaiser</a> and contributors (AFL-3.0): inspiration for the headless CLI flag interface (<code>-bsd=</code>, <code>-dvd=</code>, <code>-elf=</code>, <code>-gc=</code>, <code>-mc0=</code>, <code>-mc1=</code>, <code>-logo</code>, <code>-dbc</code>, <code>-exit=</code>); no Neutrino source code is linked into <code>retrOPLore</code>.</li>
+<li><a href="https://github.com/NathanNeurotic/Launchstation" target="_blank" rel="noopener"><b>Launchstation</b></a> &amp; <a href="https://github.com/NathanNeurotic/RiptOPL" target="_blank" rel="noopener"><b>RiptOPL</b></a> by <a href="https://github.com/NathanNeurotic" target="_blank" rel="noopener">NathanNeurotic</a>: documentation design system, static site generator pattern, and README badge conventions.</li>
+</ul>
