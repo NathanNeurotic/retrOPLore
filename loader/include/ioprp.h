@@ -1,0 +1,25 @@
+#ifndef RETROPLORE_IOPRP_H
+#define RETROPLORE_IOPRP_H
+
+#include <stddef.h>
+
+/**
+ * Patch a base IOPRP.img buffer in memory by replacing CDVDMAN, CDVDFSV, and
+ * EESYNC payloads while copying all other entries verbatim and zero-padding
+ * 16-byte alignment gaps.
+ *
+ * Returns total patched image size in bytes, or 0 on invalid arguments or
+ * when out_cap is insufficient.
+ */
+unsigned int retroplore_patch_ioprp(
+    const void *base_ioprp,
+    void *out_buf,
+    size_t out_cap,
+    const void *cdvdman,
+    unsigned int cdvdman_size,
+    const void *cdvdfsv,
+    unsigned int cdvdfsv_size,
+    const void *eesync,
+    unsigned int eesync_size);
+
+#endif /* RETROPLORE_IOPRP_H */
