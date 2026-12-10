@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="retrOPLore icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050b18"/>
+      <stop offset="100%" stop-color="#0a1c3c"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00d2ff"/>
+      <stop offset="100%" stop-color="#0070f0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="12" fill="url(#bg)"/>
+  <rect x="3" y="3" width="58" height="58" rx="10" fill="none" stroke="#1c3b70" stroke-width="1.5"/>
+  <rect x="13" y="18" width="9" height="32" rx="1.5" fill="#183566" stroke="#38b6ff" stroke-opacity=".55"/>
+  <rect x="27" y="11" width="10" height="39" rx="1.5" fill="#204585" stroke="#48a8ff" stroke-opacity=".75"/>
+  <rect x="42" y="22" width="9" height="28" rx="1.5" fill="#152d57" stroke="#38b6ff" stroke-opacity=".5"/>
+  <circle cx="32" cy="34" r="14" fill="none" stroke="url(#ring)" stroke-width="4.2"/>
+  <circle cx="32" cy="34" r="5" fill="#e4f2ff"/>
+  <circle cx="15" cy="19" r="2.6" fill="#00f0aa"/>
+  <circle cx="49" cy="21" r="2.6" fill="#4488ff"/>
+</svg>

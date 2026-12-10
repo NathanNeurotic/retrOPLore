@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Getting Started · retrOPLore Docs</title>
+<meta name="description" content="Getting Started Build retrOPLore.elf from source, verify the 31 host unit tests, and invoke the loader from a PS2 launcher or command script. Requirements Build toolchain: PS2BUILD ( --toolchain gcc ) with ps2.yaml . Host unit tests: gcc or clang on PATH (no P">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="canonical" href="https://nathanneurotic.github.io/retrOPLore/getting-started.html">
+<meta property="og:site_name" content="retrOPLore Docs">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Getting Started · retrOPLore Docs">
+<meta property="og:description" content="Getting Started Build retrOPLore.elf from source, verify the 31 host unit tests, and invoke the loader from a PS2 launcher or command script. Requirements Build toolchain: PS2BUILD ( --toolchain gcc ) with ps2.yaml . Host unit tests: gcc or clang on PATH (no P">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="assets/style.css">
+</head><body data-base="">
+<header class="topbar">
+  <button class="menu-btn" aria-label="Menu">&#9776;</button>
+  <a class="brand" href="index.html">
+    <img class="brand-logo" src="assets/retroplore-logo.svg" alt="retrOPLore" width="176" height="44"></a>
+  <div class="topbar-actions">
+    <button id="orb-toggle" class="topbar-btn orb-toggle" type="button" aria-pressed="false" aria-label="Toggle cursor orbs" title="Toggle cursor orbs"><span class="orb-toggle-symbol" aria-hidden="true">&#10023;</span><span class="orb-toggle-label">Orbs</span></button>
+    <a class="topbar-btn primary" href="cli.html"><span class="icon icon-settings-pergame"></span>CLI Reference</a>
+    <a class="topbar-btn" href="https://github.com/NathanNeurotic/retrOPLore" target="_blank" rel="noopener"><span class="icon icon-github"></span>GitHub</a>
+  </div>
+  <div class="search">
+    <span class="ico"></span>
+    <input id="q" type="search" placeholder="Search CLI flags, cores, USB, HDD, SMB...  ( / )" autocomplete="off">
+    <kbd>/</kbd>
+    <div id="results"></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-brand-sub">PLAYSTATION 2 // retrOPLore</div>
+    <h4>Start</h4>
+    <a href="index.html"><span class="icon icon-home"></span>Home</a>
+    <a href="getting-started.html" class="active"><span class="icon icon-start"></span>Getting Started</a>
+    <h4>Core &amp; CLI</h4>
+    <a href="cli.html"><span class="icon icon-settings-pergame"></span>CLI Reference</a>
+    <a href="cores.html"><span class="icon icon-neutrino"></span>Cores: 093plus vs 093</a>
+    <a href="coredir.html"><span class="icon icon-folder"></span>-coredir= Overrides</a>
+    <h4>Storage Backends</h4>
+    <a href="usb.html"><span class="icon icon-usb"></span>USB (FAT32 &amp; exFAT)</a>
+    <a href="hdd.html"><span class="icon icon-hdd"></span>Internal APA / HDL HDD</a>
+    <a href="smb.html"><span class="icon icon-smb"></span>SMBv1 Network Shares</a>
+    <h4>Reference</h4>
+    <a href="troubleshooting.html"><span class="icon icon-troubleshoot"></span>Troubleshooting &amp; VMC</a>
+    <a href="credits.html"><span class="icon icon-credits"></span>Credits &amp; Licenses</a>
+  </nav>
+  <main class="content">
+<h1>Getting Started</h1>
+<p class="lead">Build <code>retrOPLore.elf</code> from source, verify the 31 host unit tests, and invoke the loader from a PS2 launcher or command script.</p>
+
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li><b>Build toolchain:</b> <a href="https://git.techwritescode.dev/ps2" target="_blank" rel="noopener">PS2BUILD</a> (<code>--toolchain gcc</code>) with <code>ps2.yaml</code>.</li>
+<li><b>Host unit tests:</b> <code>gcc</code> or <code>clang</code> on <code>PATH</code> (no PS2 SDK needed).</li>
+<li><b>Target hardware:</b> PlayStation 2 console with a supported storage medium (USB mass storage, internal APA HDD, or SMBv1 share). Hardware testing for v1 is still pending.</li>
+</ul>
+
+<h2 id="building">Build and test from source</h2>
+<p>On Windows PowerShell, run the build wrapper to compile all 35 legacy core binaries plus the packed bootstrap ELF:</p>
+<pre><code>powershell -ExecutionPolicy Bypass -File build.ps1</code></pre>
+<p><code>build.ps1</code> runs <code>ps2build build -c ps2.yaml -o build-gcc --toolchain gcc</code> and copies <code>build-gcc\bin\retroplore-packed.elf</code> to <code>dist\retrOPLore.elf</code> (390,848 bytes).</p>
+<p>Run the C99 host unit test suite (<code>test_cli</code>, <code>test_iso_meta</code>, <code>test_patch_and_argv</code>, <code>test_vmc_and_gsm</code>; 31 tests total):</p>
+<pre><code>powershell -ExecutionPolicy Bypass -File tests/run_host_tests.ps1</code></pre>
+
+<h2 id="first-launches">First launch examples</h2>
+<p>Pass <code>-bsd=</code>, <code>-dvd=</code> (or fast-path metadata), and optional core, VMC, compatibility, and GSM flags.</p>
+
+<h3 id="usb-example">USB ISO (FAT32 or exFAT)</h3>
+<pre><code>retrOPLore.elf -bsd=usb -dvd=mass:/DVD/SLUS_200.62.ISO</code></pre>
+<p>By default, <code>retrOPLore</code> selects <code>-core=093plus</code>, mounts USB via bootstrap BDM/FATFS drivers, checks that the ISO occupies one contiguous extent below the 32-bit LBA ceiling, probes <code>SYSTEM.CNF</code>, wipes low EE RAM, and boots zero-BDM <code>usb_cdvdman</code>.</p>
+
+<h3 id="hdd-example">Internal APA / HDL HDD with Mode 7 and VMC</h3>
+<pre><code>retrOPLore.elf -bsd=ata -dvd=hdl:PP.HDL.GAME -gc=7 -mc0=hdd0:+OPL:pfs:/VMC/SLUS_200.62_0.bin</code></pre>
+
+<h3 id="smb-example">SMBv1 network share (static IP)</h3>
+<pre><code>retrOPLore.elf -bsd=smb -dvd=/DVD/SLUS_200.62.ISO \
+  -smb-ip=192.168.1.10 -smb-share=PS2SMB -smb-user=guest \
+  -ip=192.168.1.50 -nm=255.255.255.0 -gw=192.168.1.1</code></pre>
+
+<h3 id="core-093-example">Switching to OPL 0.9.3 with debug colors</h3>
+<pre><code>retrOPLore.elf -core=093 -bsd=usb -dvd=mass:/DVD/SLUS_200.62.ISO -gc=136 -dbc</code></pre>
+
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li><a href="cli.html">CLI Reference</a>: full flag syntax, defaults, and parser validation rules.</li>
+<li><a href="cores.html">Cores: 093plus vs 093</a>: memory layout and differences between the two embedded cores.</li>
+<li><a href="coredir.html">-coredir= Overrides</a>: load external ELF/IRX binaries at runtime for A/B testing.</li>
+</ul>
+
+  </main>
+  <aside class="toc"><div class="toc-h">On this page</div><nav id="toc-nav"></nav></aside>
+</div>
+<footer>
+  <p><b>retrOPLore Documentation</b>: Standalone PlayStation 2 legacy OPL 0.9.3 and 0.9.3+ external loader core. Generated from the repository source.</p>
+  <p class="prov-inline">Based on <a href="https://github.com/ps2homebrew/Open-PS2-Loader" target="_blank" rel="noopener">Open PS2 Loader</a> under Academic Free License v3.0. See <a href="credits.html">Credits &amp; Licenses</a>.</p>
+</footer>
+<script src="data/search-index.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/orbs.js"></script>
+</body></html>

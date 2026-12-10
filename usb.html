@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>USB (FAT32 &amp; exFAT) · retrOPLore Docs</title>
+<meta name="description" content="USB (FAT32 &amp; exFAT) resolve_usb.c mounts FAT32 or exFAT USB drives with modern BDM drivers, resolves contiguous 32-bit raw LBAs, probes ISO9660 metadata, and hands off to the zero-BDM usb_cdvdman driver. Bootstrap vs in-game driver split Bootstrap resolution: ">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="canonical" href="https://nathanneurotic.github.io/retrOPLore/usb.html">
+<meta property="og:site_name" content="retrOPLore Docs">
+<meta property="og:type" content="website">
+<meta property="og:title" content="USB (FAT32 &amp; exFAT) · retrOPLore Docs">
+<meta property="og:description" content="USB (FAT32 &amp; exFAT) resolve_usb.c mounts FAT32 or exFAT USB drives with modern BDM drivers, resolves contiguous 32-bit raw LBAs, probes ISO9660 metadata, and hands off to the zero-BDM usb_cdvdman driver. Bootstrap vs in-game driver split Bootstrap resolution: ">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="assets/style.css">
+</head><body data-base="">
+<header class="topbar">
+  <button class="menu-btn" aria-label="Menu">&#9776;</button>
+  <a class="brand" href="index.html">
+    <img class="brand-logo" src="assets/retroplore-logo.svg" alt="retrOPLore" width="176" height="44"></a>
+  <div class="topbar-actions">
+    <button id="orb-toggle" class="topbar-btn orb-toggle" type="button" aria-pressed="false" aria-label="Toggle cursor orbs" title="Toggle cursor orbs"><span class="orb-toggle-symbol" aria-hidden="true">&#10023;</span><span class="orb-toggle-label">Orbs</span></button>
+    <a class="topbar-btn primary" href="cli.html"><span class="icon icon-settings-pergame"></span>CLI Reference</a>
+    <a class="topbar-btn" href="https://github.com/NathanNeurotic/retrOPLore" target="_blank" rel="noopener"><span class="icon icon-github"></span>GitHub</a>
+  </div>
+  <div class="search">
+    <span class="ico"></span>
+    <input id="q" type="search" placeholder="Search CLI flags, cores, USB, HDD, SMB...  ( / )" autocomplete="off">
+    <kbd>/</kbd>
+    <div id="results"></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-brand-sub">PLAYSTATION 2 // retrOPLore</div>
+    <h4>Start</h4>
+    <a href="index.html"><span class="icon icon-home"></span>Home</a>
+    <a href="getting-started.html"><span class="icon icon-start"></span>Getting Started</a>
+    <h4>Core &amp; CLI</h4>
+    <a href="cli.html"><span class="icon icon-settings-pergame"></span>CLI Reference</a>
+    <a href="cores.html"><span class="icon icon-neutrino"></span>Cores: 093plus vs 093</a>
+    <a href="coredir.html"><span class="icon icon-folder"></span>-coredir= Overrides</a>
+    <h4>Storage Backends</h4>
+    <a href="usb.html" class="active"><span class="icon icon-usb"></span>USB (FAT32 &amp; exFAT)</a>
+    <a href="hdd.html"><span class="icon icon-hdd"></span>Internal APA / HDL HDD</a>
+    <a href="smb.html"><span class="icon icon-smb"></span>SMBv1 Network Shares</a>
+    <h4>Reference</h4>
+    <a href="troubleshooting.html"><span class="icon icon-troubleshoot"></span>Troubleshooting &amp; VMC</a>
+    <a href="credits.html"><span class="icon icon-credits"></span>Credits &amp; Licenses</a>
+  </nav>
+  <main class="content">
+<h1>USB (FAT32 &amp; exFAT)</h1>
+<p class="lead"><code>resolve_usb.c</code> mounts FAT32 or exFAT USB drives with modern BDM drivers, resolves contiguous 32-bit raw LBAs, probes ISO9660 metadata, and hands off to the zero-BDM <code>usb_cdvdman</code> driver.</p>
+
+<h2 id="how-usb-works">Bootstrap vs in-game driver split</h2>
+<ol>
+<li><b>Bootstrap resolution:</b> <code>retrOPLore.elf</code> loads <code>usbd.irx</code>, <code>bdm.irx</code>, <code>usbmass_bd.irx</code>, and <code>bdmfs_fatfs.irx</code>, giving full FAT32 and exFAT read support while scanning the drive.</li>
+<li><b>Extent &amp; bounds check:</b> Using <code>USBMASS_IOCTL_GET_LBA</code> and <code>USBMASS_IOCTL_GET_FRAGLIST</code>, the resolver verifies that the image occupies one contiguous extent (<code>frags == 1</code>) and finishes at or below <code>0xFFFFFFFF</code>.</li>
+<li><b>ISO9660 probe:</b> Unless overridden via CLI, <code>iso_meta.c</code> reads the Primary Volume Descriptor, resolves <code>SYSTEM.CNF</code> (<code>BOOT2 = ...</code>), infers CD vs DVD media, and detects DVD9 Layer 1 PVDs.</li>
+<li><b>IOP reset handoff:</b> The IOP resets into legacy <code>udnl.irx</code> + patched <code>IOPRP.img</code> + zero-BDM <code>usb_cdvdman.irx</code> + PS2SDK <code>usbd.irx</code>, passing raw 32-bit <code>LBAs[10]</code> directly to <code>mass_driver.c</code>.</li>
+</ol>
+
+<h2 id="usb-formats">Supported USB image formats</h2>
+<h3 id="plain-iso">Contiguous ISO (FAT32 or exFAT)</h3>
+<pre><code>retrOPLore.elf -bsd=usb -dvd=mass:/DVD/SLUS_200.62.ISO</code></pre>
+<p>FAT32 limits single files to 4 GiB minus 1 byte. exFAT lifts that filesystem ceiling, allowing single-file DVD9 ISOs as long as the image stays unfragmented and below the 2 TiB 32-bit sector LBA limit.</p>
+
+<h3 id="ul-parts">USBExtreme split parts (<code>-ul</code>)</h3>
+<pre><code>retrOPLore.elf -bsd=usb -ul -dvd=mass:/ul.AABBCCDD.SLUS_200.62</code></pre>
+<p><code>cli.c</code> strips a trailing <code>.00</code> if provided, and <code>resolve_usb.c</code> opens <code>.00</code> through <code>.09</code> (up to 10 parts, 1 GiB / <code>0x80000</code> sectors each). Each part must be contiguous and within 32-bit LBA bounds; if an 11th part (<code>.0a</code>) exists, bootstrap aborts cleanly.</p>
+
+<h3 id="fast-path">Pre-resolved LBA fast-path</h3>
+<p>Frontends that already know the raw LBA(s), startup ELF, and media type can skip loading the bootstrap USB/FATFS drivers completely:</p>
+<pre><code>retrOPLore.elf -bsd=usb -lba=123456 -elf=SLUS_200.62 -media=dvd</code></pre>
+<p>Non-<code>-ul</code> fast-path requires 1 <code>-lba=</code> value; <code>-ul</code> accepts 1 to 10 comma-separated 32-bit LBAs.</p>
+
+<h2 id="usb-limits">Hard limits</h2>
+<div class="callout amber"><div class="h">32-bit LBA and Contiguity Limits</div>
+<ul>
+<li>Fragmented ISOs or fragmented <code>-ul</code> parts fail fast with a nonzero exit code instead of corrupting reads in game.</li>
+<li>Files with any sector above <code>0xFFFFFFFF</code> (&gt; 2 TiB at 512-byte sectors) fail fast rather than truncating to 32 bits.</li>
+<li>Images exceeding 10 <code>-ul</code> parts fail fast (<code>cdvdman_settings_usb.LBAs[10]</code>).</li>
+</ul>
+</div>
+
+  </main>
+  <aside class="toc"><div class="toc-h">On this page</div><nav id="toc-nav"></nav></aside>
+</div>
+<footer>
+  <p><b>retrOPLore Documentation</b>: Standalone PlayStation 2 legacy OPL 0.9.3 and 0.9.3+ external loader core. Generated from the repository source.</p>
+  <p class="prov-inline">Based on <a href="https://github.com/ps2homebrew/Open-PS2-Loader" target="_blank" rel="noopener">Open PS2 Loader</a> under Academic Free License v3.0. See <a href="credits.html">Credits &amp; Licenses</a>.</p>
+</footer>
+<script src="data/search-index.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/orbs.js"></script>
+</body></html>

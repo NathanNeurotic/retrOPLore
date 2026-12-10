@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Troubleshooting &amp; VMC · retrOPLore Docs</title>
+<meta name="description" content="Troubleshooting &amp; VMC Rules Virtual Memory Card ( mcemu ) validation rules, debug diagnostics, error behavior, and known v1 quirks. VMC ( -mc0= and -mc1= ) resolve_vmc.c maps existing VMC files into usb_mcemu , hdd_mcemu , or smb_mcemu . Missing, cross-device,">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="canonical" href="https://nathanneurotic.github.io/retrOPLore/troubleshooting.html">
+<meta property="og:site_name" content="retrOPLore Docs">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Troubleshooting &amp; VMC · retrOPLore Docs">
+<meta property="og:description" content="Troubleshooting &amp; VMC Rules Virtual Memory Card ( mcemu ) validation rules, debug diagnostics, error behavior, and known v1 quirks. VMC ( -mc0= and -mc1= ) resolve_vmc.c maps existing VMC files into usb_mcemu , hdd_mcemu , or smb_mcemu . Missing, cross-device,">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="assets/style.css">
+</head><body data-base="">
+<header class="topbar">
+  <button class="menu-btn" aria-label="Menu">&#9776;</button>
+  <a class="brand" href="index.html">
+    <img class="brand-logo" src="assets/retroplore-logo.svg" alt="retrOPLore" width="176" height="44"></a>
+  <div class="topbar-actions">
+    <button id="orb-toggle" class="topbar-btn orb-toggle" type="button" aria-pressed="false" aria-label="Toggle cursor orbs" title="Toggle cursor orbs"><span class="orb-toggle-symbol" aria-hidden="true">&#10023;</span><span class="orb-toggle-label">Orbs</span></button>
+    <a class="topbar-btn primary" href="cli.html"><span class="icon icon-settings-pergame"></span>CLI Reference</a>
+    <a class="topbar-btn" href="https://github.com/NathanNeurotic/retrOPLore" target="_blank" rel="noopener"><span class="icon icon-github"></span>GitHub</a>
+  </div>
+  <div class="search">
+    <span class="ico"></span>
+    <input id="q" type="search" placeholder="Search CLI flags, cores, USB, HDD, SMB...  ( / )" autocomplete="off">
+    <kbd>/</kbd>
+    <div id="results"></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-brand-sub">PLAYSTATION 2 // retrOPLore</div>
+    <h4>Start</h4>
+    <a href="index.html"><span class="icon icon-home"></span>Home</a>
+    <a href="getting-started.html"><span class="icon icon-start"></span>Getting Started</a>
+    <h4>Core &amp; CLI</h4>
+    <a href="cli.html"><span class="icon icon-settings-pergame"></span>CLI Reference</a>
+    <a href="cores.html"><span class="icon icon-neutrino"></span>Cores: 093plus vs 093</a>
+    <a href="coredir.html"><span class="icon icon-folder"></span>-coredir= Overrides</a>
+    <h4>Storage Backends</h4>
+    <a href="usb.html"><span class="icon icon-usb"></span>USB (FAT32 &amp; exFAT)</a>
+    <a href="hdd.html"><span class="icon icon-hdd"></span>Internal APA / HDL HDD</a>
+    <a href="smb.html"><span class="icon icon-smb"></span>SMBv1 Network Shares</a>
+    <h4>Reference</h4>
+    <a href="troubleshooting.html" class="active"><span class="icon icon-troubleshoot"></span>Troubleshooting &amp; VMC</a>
+    <a href="credits.html"><span class="icon icon-credits"></span>Credits &amp; Licenses</a>
+  </nav>
+  <main class="content">
+<h1>Troubleshooting &amp; VMC Rules</h1>
+<p class="lead">Virtual Memory Card (<code>mcemu</code>) validation rules, debug diagnostics, error behavior, and known v1 quirks.</p>
+
+<h2 id="vmc-rules">VMC (<code>-mc0=</code> and <code>-mc1=</code>)</h2>
+<p><code>resolve_vmc.c</code> maps existing VMC files into <code>usb_mcemu</code>, <code>hdd_mcemu</code>, or <code>smb_mcemu</code>. Missing, cross-device, fragmented, or invalid VMC files log a warning and boot without that slot instead of aborting launch.</p>
+<ul>
+<li><b>Same-device rule:</b> The card path must live on the active <code>-bsd=</code> device (for example <code>mass0:/VMC/card.bin</code> for <code>-bsd=usb</code>).</li>
+<li><b>No auto-creation:</b> Cards must already exist on disk and pass 512-byte superblock checks (<code>"Sony PS2 Memory Card Format "</code> magic, <code>mc_type == 0x02</code>, and exact byte size matching <code>page_size * pages_per_cluster * clusters_per_card</code>).</li>
+<li><b>USB limits:</b> Single contiguous extent below 32-bit LBA limit (<code>&lt;= 0xFFFFFFFF</code>).</li>
+<li><b>ATA PFS limits:</b> <code>hdd0:&lt;part&gt;:pfs:/...</code>, <code>pfs0:/...</code>, or <code>pfs:/...</code> (defaults to <code>+OPL</code>). APA partition must have at most 4 subpartitions (<code>hdr-&gt;nsub &lt; 5</code>), and the file inode must use 1 PFS segment with 2..11 data entries (at most 10 extents).</li>
+<li><b>SMB limits:</b> <code>smb0:\...</code>, <code>smb:\...</code>, or share-relative path (prepends <code>-smb-prefix=</code> if omitted); final <code>fname</code> max 63 bytes.</li>
+<li><b>HDPro:</b> VMC is skipped with a warning when <code>-hdpro</code> is set.</li>
+</ul>
+
+<h2 id="error-handling">Bootstrap error handling and <code>-dbc</code></h2>
+<p>When bootstrap fails (bad arguments, missing disc image, fragmented USB file, or missing kernel pattern), <code>main.c</code> prints:</p>
+<pre><code>retrOPLore: error: &lt;reason&gt;
+[ps2rig] exit=1</code></pre>
+<p>If <code>-dbc</code> is passed, <code>main.c</code> also sets <code>GS_BGCOLOUR</code> (<code>0x120000E0</code>) to red (<code>0x0000FF</code>) for ~1.5 seconds before returning <code>1</code> to the caller (no infinite lockup).</p>
+
+<h2 id="known-quirks">Known v1 quirks</h2>
+<table class="matrix">
+<thead><tr><th>Area</th><th>Behavior</th></tr></thead>
+<tbody>
+<tr><td>Physical console status</td><td>Builds and 31 host unit tests pass; on-console hardware validation is pending.</td></tr>
+<tr><td><code>093plus</code> GSM <code>dx</code>/<code>dy</code></td><td>Upstream <code>093plus/ee_core</code> parses <code>dx</code> and <code>dy</code> with <code>_strtoui</code>, so negative offsets wrap to unsigned integers (<code>093</code> uses signed <code>_strtoi</code>).</td></tr>
+<tr><td><code>-dma=</code> on ATA</td><td>CLI validates <code>mdma0..2</code> and <code>udma0..4</code>, yet bootstrap does not bundle <code>xhdd.irx</code> or call <code>HDIOC_SETMODE</code>.</td></tr>
+<tr><td>Mode 8 / <code>-logo</code></td><td>Mode 8 (<code>Hide DEV9</code>) is <code>093</code>-only; <code>-logo</code> is <code>093plus</code>-only. Passing either to the other core logs a warning and continues.</td></tr>
+</tbody>
+</table>
+
+  </main>
+  <aside class="toc"><div class="toc-h">On this page</div><nav id="toc-nav"></nav></aside>
+</div>
+<footer>
+  <p><b>retrOPLore Documentation</b>: Standalone PlayStation 2 legacy OPL 0.9.3 and 0.9.3+ external loader core. Generated from the repository source.</p>
+  <p class="prov-inline">Based on <a href="https://github.com/ps2homebrew/Open-PS2-Loader" target="_blank" rel="noopener">Open PS2 Loader</a> under Academic Free License v3.0. See <a href="credits.html">Credits &amp; Licenses</a>.</p>
+</footer>
+<script src="data/search-index.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/orbs.js"></script>
+</body></html>

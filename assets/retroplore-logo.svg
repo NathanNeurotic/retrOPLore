@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" role="img" aria-label="retrOPLore: Legacy OPL 0.9.3 and 0.9.3+ External Loader Core">
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#030712"/>
+      <stop offset="55%" stop-color="#07152e"/>
+      <stop offset="100%" stop-color="#02050c"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0070f0"/>
+      <stop offset="55%" stop-color="#00d2ff"/>
+      <stop offset="100%" stop-color="#00f0aa"/>
+    </linearGradient>
+    <linearGradient id="disc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#48a8ff"/>
+      <stop offset="100%" stop-color="#00d2ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="636" height="156" rx="14" fill="url(#panel)" stroke="#1b437a" stroke-width="2"/>
+  <path d="M22 132h596" stroke="#13315c" stroke-width="1.5"/>
+  <path d="M22 24h596" stroke="#13315c" stroke-width="1"/>
+  <!-- Left monolith emblem -->
+  <g transform="translate(32 28)">
+    <rect x="0" y="0" width="96" height="96" rx="12" fill="#040b18" stroke="#1f4c8f" stroke-width="1.5"/>
+    <rect x="16" y="34" width="14" height="44" rx="2" fill="#112b54" stroke="#38b6ff" stroke-opacity=".5"/>
+    <rect x="40" y="18" width="16" height="60" rx="2" fill="#193b73" stroke="#48a8ff" stroke-opacity=".75"/>
+    <rect x="66" y="40" width="14" height="38" rx="2" fill="#0f254a" stroke="#38b6ff" stroke-opacity=".45"/>
+    <circle cx="48" cy="52" r="22" fill="none" stroke="url(#disc)" stroke-width="5"/>
+    <circle cx="48" cy="52" r="7" fill="#e4f2ff"/>
+    <circle cx="22" cy="24" r="3.5" fill="#00f0aa"/>
+    <circle cx="74" cy="26" r="3.5" fill="#ff4359"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="150" y="82" font-family="Segoe UI, system-ui, -apple-system, Roboto, sans-serif" font-size="52" font-weight="800" letter-spacing="1" fill="#e4f2ff">retr<tspan fill="#00d2ff">OPL</tspan>ore</text>
+  <rect x="150" y="96" width="446" height="3" rx="1.5" fill="url(#accent)"/>
+  <text x="150" y="120" font-family="ui-monospace, Cascadia Code, Consolas, monospace" font-size="14" font-weight="700" letter-spacing="1.6" fill="#7fb5ec">LEGACY OPL 0.9.3 + 0.9.3+ EXTERNAL CORE · 0x00088000</text>
+</svg>

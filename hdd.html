@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Internal APA / HDL HDD · retrOPLore Docs</title>
+<meta name="description" content="Internal APA / HDL HDD resolve_hdd.c supports HDLoader APA partitions by name ( hdl:&lt;partition&gt; ), direct APA header LBA fast-path, automatic 48-bit LBA probing, spindown control, and HDPro. Partition lookup and metadata probing Without -lba= , resolve_hdd.c l">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="canonical" href="https://nathanneurotic.github.io/retrOPLore/hdd.html">
+<meta property="og:site_name" content="retrOPLore Docs">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Internal APA / HDL HDD · retrOPLore Docs">
+<meta property="og:description" content="Internal APA / HDL HDD resolve_hdd.c supports HDLoader APA partitions by name ( hdl:&lt;partition&gt; ), direct APA header LBA fast-path, automatic 48-bit LBA probing, spindown control, and HDPro. Partition lookup and metadata probing Without -lba= , resolve_hdd.c l">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="assets/style.css">
+</head><body data-base="">
+<header class="topbar">
+  <button class="menu-btn" aria-label="Menu">&#9776;</button>
+  <a class="brand" href="index.html">
+    <img class="brand-logo" src="assets/retroplore-logo.svg" alt="retrOPLore" width="176" height="44"></a>
+  <div class="topbar-actions">
+    <button id="orb-toggle" class="topbar-btn orb-toggle" type="button" aria-pressed="false" aria-label="Toggle cursor orbs" title="Toggle cursor orbs"><span class="orb-toggle-symbol" aria-hidden="true">&#10023;</span><span class="orb-toggle-label">Orbs</span></button>
+    <a class="topbar-btn primary" href="cli.html"><span class="icon icon-settings-pergame"></span>CLI Reference</a>
+    <a class="topbar-btn" href="https://github.com/NathanNeurotic/retrOPLore" target="_blank" rel="noopener"><span class="icon icon-github"></span>GitHub</a>
+  </div>
+  <div class="search">
+    <span class="ico"></span>
+    <input id="q" type="search" placeholder="Search CLI flags, cores, USB, HDD, SMB...  ( / )" autocomplete="off">
+    <kbd>/</kbd>
+    <div id="results"></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-brand-sub">PLAYSTATION 2 // retrOPLore</div>
+    <h4>Start</h4>
+    <a href="index.html"><span class="icon icon-home"></span>Home</a>
+    <a href="getting-started.html"><span class="icon icon-start"></span>Getting Started</a>
+    <h4>Core &amp; CLI</h4>
+    <a href="cli.html"><span class="icon icon-settings-pergame"></span>CLI Reference</a>
+    <a href="cores.html"><span class="icon icon-neutrino"></span>Cores: 093plus vs 093</a>
+    <a href="coredir.html"><span class="icon icon-folder"></span>-coredir= Overrides</a>
+    <h4>Storage Backends</h4>
+    <a href="usb.html"><span class="icon icon-usb"></span>USB (FAT32 &amp; exFAT)</a>
+    <a href="hdd.html" class="active"><span class="icon icon-hdd"></span>Internal APA / HDL HDD</a>
+    <a href="smb.html"><span class="icon icon-smb"></span>SMBv1 Network Shares</a>
+    <h4>Reference</h4>
+    <a href="troubleshooting.html"><span class="icon icon-troubleshoot"></span>Troubleshooting &amp; VMC</a>
+    <a href="credits.html"><span class="icon icon-credits"></span>Credits &amp; Licenses</a>
+  </nav>
+  <main class="content">
+<h1>Internal APA / HDL HDD</h1>
+<p class="lead"><code>resolve_hdd.c</code> supports HDLoader APA partitions by name (<code>hdl:&lt;partition&gt;</code>), direct APA header LBA fast-path, automatic 48-bit LBA probing, spindown control, and HDPro.</p>
+
+<h2 id="hdl-lookup">Partition lookup and metadata probing</h2>
+<p>Without <code>-lba=</code>, <code>resolve_hdd.c</code> loads <code>ps2dev9.irx</code>, <code>ps2atad.irx</code>, and <code>ps2hdd.irx</code>, checks <code>HDIOC_STATUS</code>, and scans <code>hdd0:</code> for a non-subpartition <code>APA_TYPE_HDL</code> entry matching <code>-dvd=</code>:</p>
+<pre><code>retrOPLore.elf -bsd=ata -dvd=hdl:PP.HDL.GAME -gc=7</code></pre>
+<p>The partition header LBA is computed as <code>dirent.stat.private_5 + (0x100000 + 4096) / 512</code>. When <code>-elf=</code>, <code>-layer1=</code>, or <code>-media=</code> are omitted, <code>resolve_hdd.c</code> reads the 1024-byte <code>hdl_apa_header_t</code> at that LBA via <code>HDIOC_READSECTOR</code> to populate <code>startup</code>, <code>layer1_start</code>, and <code>discType</code>.</p>
+
+<h2 id="lba48-and-spindown">48-bit LBA, spindown, and DMA</h2>
+<ul>
+<li><b>48-bit LBA (<code>-lba48=0|1</code>):</b> Auto-probed via <code>HDIOC_ISLBA48</code> unless overridden. Stored in <code>cdvdman_settings_hdd.common.media</code> (<code>0</code> or <code>1</code>).</li>
+<li><b>Spindown (<code>-hdd-spindown=&lt;0..255&gt;</code>):</b> Converts minutes to ATA <code>HDIOC_IDLE</code> Sector Count units (<code>0</code> = disabled, <code>1..20</code>m -&gt; <code>minutes * 12</code> in 5-second steps, <code>21..29</code>m -&gt; <code>240</code> = 20m, <code>30..255</code>m -&gt; <code>240 + (minutes / 30)</code> in 30-minute steps capped at <code>251</code>) for <code>hdd0:</code>, and passes the minute value to <code>ee_core</code> in <code>argv[0]</code>.</li>
+<li><b>DMA (<code>-dma=</code>):</b> <code>cli.c</code> accepts <code>mdma0..2</code> and <code>udma0..4</code> (default <code>udma4</code>), yet <code>resolve_hdd.c</code> does not bundle <code>xhdd.irx</code> ATAD pre-init or issue <code>HDIOC_SETMODE</code>, and <code>cdvdman_settings_hdd</code> has no DMA field.</li>
+</ul>
+
+<h2 id="hdpro">HDPro fast-path (<code>-hdpro</code>)</h2>
+<p>Pass <code>-hdpro</code> to select <code>hdd_hdpro_cdvdman.irx</code>. In v1, <code>-hdpro</code> runs strictly in fast-path mode and skips loading <code>ps2dev9</code>/<code>ps2atad</code>/<code>ps2hdd</code>:</p>
+<pre><code>retrOPLore.elf -bsd=ata -hdpro -lba=264192 -elf=SLUS_200.62 -lba48=1</code></pre>
+<p>All three of <code>-lba=</code> (single value), <code>-elf=</code>, and <code>-lba48=0|1</code> are required. VMC (<code>-mc0=</code> / <code>-mc1=</code>) is unsupported under <code>-hdpro</code> and skipped with a warning.</p>
+
+  </main>
+  <aside class="toc"><div class="toc-h">On this page</div><nav id="toc-nav"></nav></aside>
+</div>
+<footer>
+  <p><b>retrOPLore Documentation</b>: Standalone PlayStation 2 legacy OPL 0.9.3 and 0.9.3+ external loader core. Generated from the repository source.</p>
+  <p class="prov-inline">Based on <a href="https://github.com/ps2homebrew/Open-PS2-Loader" target="_blank" rel="noopener">Open PS2 Loader</a> under Academic Free License v3.0. See <a href="credits.html">Credits &amp; Licenses</a>.</p>
+</footer>
+<script src="data/search-index.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/orbs.js"></script>
+</body></html>
