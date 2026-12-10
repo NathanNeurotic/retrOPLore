@@ -6,9 +6,13 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  # Let a main push finish publishing before the next one can update the release.
+  cancel-in-progress: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
 
 jobs:
   lint-and-docs:
@@ -84,7 +88,7 @@ jobs:
           ps2build build -c ps2.yaml -o build-gcc --toolchain gcc
           mkdir -p dist
           cp -f build-gcc/bin/retroplore-packed.elf dist/retrOPLore.elf
-          test -f dist/retrOPLore.elf
+          test -s dist/retrOPLore.elf
           ls -lh dist/retrOPLore.elf
 
       - name: Install clang for host unit tests
@@ -111,12 +115,84 @@ jobs:
             done
           done
 
-      - name: Upload retrOPLore.elf artifact
+      - name: Package the PS2 download
+        run: |
+          set -euo pipefail
+          package_dir="$(mktemp -d "${RUNNER_TEMP}/retroplore-package.XXXXXX")"
+          python3 docs-site/build.py --out "${package_dir}/docs"
+          cp dist/retrOPLore.elf LICENSE CREDITS "${package_dir}/"
+          (
+            cd "${package_dir}"
+            zip -q -9 -X -r retrOPLore.zip retrOPLore.elf LICENSE CREDITS docs
+          )
+          unzip -tq "${package_dir}/retrOPLore.zip"
+          unzip -p "${package_dir}/retrOPLore.zip" retrOPLore.elf | cmp dist/retrOPLore.elf -
+          mv "${package_dir}/retrOPLore.zip" dist/
+          sha256sum dist/retrOPLore.zip
+
+      - name: Upload retrOPLore build and download ZIP
         uses: actions/upload-artifact@v4
         with:
           name: retrOPLore-gcc
           path: |
             dist/retrOPLore.elf
+            dist/retrOPLore.zip
             LICENSE
             CREDITS
+          if-no-files-found: error
           retention-days: 14
+
+  rolling-release:
+    name: Publish rolling release
+    needs: [lint-and-docs, ps2build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the tested build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: retrOPLore-gcc
+
+      - name: Update the rolling download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "${main_sha}" != "${GITHUB_SHA}" ]]; then
+            echo "Skipping a superseded build. main is now at ${main_sha}."
+            exit 0
+          fi
+
+          tag=rolling
+          title="retrOPLore Rolling (${GITHUB_SHA:0:7})"
+          archive=dist/retrOPLore.zip
+          notes="${RUNNER_TEMP}/retroplore-release-notes.md"
+          unzip -tq "${archive}"
+          {
+            printf 'Extract `retrOPLore.zip` and point your PS2 launcher at `retrOPLore.elf`. Open `docs/index.html` for the offline guide.\n\n'
+            printf 'Built from `%s`. [Build and host test results](%s/%s/actions/runs/%s).\n\n' \
+              "${GITHUB_SHA}" "${GITHUB_SERVER_URL}" "${GITHUB_REPOSITORY}" "${GITHUB_RUN_ID}"
+            printf 'ZIP SHA-256 `%s`\n\n' "$(sha256sum "${archive}" | cut -d ' ' -f 1)"
+            printf 'Physical PlayStation 2 validation is pending.\n'
+          } > "${notes}"
+
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            gh release upload "${tag}" "${archive}" --clobber
+          else
+            gh release create "${tag}" "${archive}" --target "${GITHUB_SHA}" \
+              --title "${title}" --notes-file "${notes}" --latest
+          fi
+
+          published="$(mktemp -d "${RUNNER_TEMP}/retroplore-published.XXXXXX")"
+          gh release download "${tag}" --pattern retrOPLore.zip --dir "${published}"
+          cmp "${archive}" "${published}/retrOPLore.zip"
+
+          # Updating an existing release alone does not move its Git tag.
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${tag}" \
+            -f sha="${GITHUB_SHA}" -F force=true --jq '.object.sha' | grep -Fx "${GITHUB_SHA}"
+          gh release edit "${tag}" --title "${title}" --notes-file "${notes}" \
+            --draft=false --prerelease=false --latest
