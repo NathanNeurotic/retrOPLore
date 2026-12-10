@@ -50,31 +50,40 @@ def nav_html(manifest, active):
         '<div class="sidebar-brand-sub">PLAYSTATION 2 // retrOPLore</div>'
     ]
     for section in manifest["sections"]:
-        rows.append(f'<h4>{html.escape(section["name"])}</h4>')
+        links = []
         for slug, title, icon in section["pages"]:
-            cls = ' class="active"' if slug == active else ""
+            attrs = ' class="active" aria-current="page"' if slug == active else ""
             href = "index.html" if slug == "index" else f"{slug}.html"
-            rows.append(
-                f'<a href="{href}"{cls}><span class="icon icon-{html.escape(icon)}"></span>'
+            link = (
+                f'<a href="{href}"{attrs}><span class="icon icon-{html.escape(icon)}"></span>'
                 f'{html.escape(title)}</a>'
             )
+            if slug == "index":
+                rows.append(link)
+            else:
+                links.append(link)
+        if links:
+            rows.append(f'<h4>{html.escape(section["name"])}</h4>')
+            rows.extend(links)
     return "\n    ".join(rows)
 
 
 def topbar(manifest):
     s = manifest["site"]
+    docs_zip = s["pages_url"] + "downloads/retrOPLore-Documentation.zip"
     return f'''<header class="topbar">
   <button class="menu-btn" aria-label="Menu">&#9776;</button>
   <a class="brand" href="index.html">
-    <img class="brand-logo" src="assets/retroplore-logo.svg" alt="{html.escape(s["brand"])}" width="176" height="44"></a>
+    <span class="psbtns" aria-hidden="true"><i class="tri">&#9651;</i><i class="cir">&#9711;</i><i class="cro">&#10005;</i><i class="squ">&#9633;</i></span>
+    {html.escape(s["brand"])} <small>Docs</small></a>
   <div class="topbar-actions">
-    <button id="orb-toggle" class="topbar-btn orb-toggle" type="button" aria-pressed="false" aria-label="Toggle cursor orbs" title="Toggle cursor orbs"><span class="orb-toggle-symbol" aria-hidden="true">&#10023;</span><span class="orb-toggle-label">Orbs</span></button>
-    <a class="topbar-btn primary" href="cli.html"><span class="icon icon-settings-pergame"></span>CLI Reference</a>
-    <a class="topbar-btn" href="{html.escape(s["repo"])}" target="_blank" rel="noopener"><span class="icon icon-github"></span>GitHub</a>
+    <a class="topbar-btn primary" href="{html.escape(docs_zip, quote=True)}" title="Download offline documentation" aria-label="Download offline documentation"><span class="icon icon-releases" aria-hidden="true"></span>Downloads</a>
+    <a class="topbar-btn" href="{html.escape(s["repo"])}" target="_blank" rel="noopener"><span class="icon icon-github" aria-hidden="true"></span>GitHub</a>
   </div>
+  <button id="orb-toggle" class="cursor-orbs-toggle" type="button" aria-pressed="false" aria-label="Toggle cursor orbs" title="Toggle cursor orbs">Orbs</button>
   <div class="search">
     <span class="ico"></span>
-    <input id="q" type="search" placeholder="Search CLI flags, cores, USB, HDD, SMB...  ( / )" autocomplete="off">
+    <input id="q" type="search" aria-label="Search documentation" placeholder="Search CLI flags, cores, USB, HDD, SMB...  ( / )" autocomplete="off">
     <kbd>/</kbd>
     <div id="results"></div>
   </div>

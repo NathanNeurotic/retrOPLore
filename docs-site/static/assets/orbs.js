@@ -287,10 +287,7 @@
     toggle.setAttribute('aria-pressed', String(enabled));
     toggle.setAttribute('aria-label', (enabled ? 'Disable' : 'Enable') + ' cursor orbs');
     toggle.title = (enabled ? 'Disable' : 'Enable') + ' cursor orbs';
-    var label = toggle.querySelector('.orb-toggle-label');
-    var symbol = toggle.querySelector('.orb-toggle-symbol');
-    if (label) label.textContent = enabled ? 'Orbs On' : 'Orbs Off';
-    if (symbol) symbol.textContent = enabled ? '✦' : '✧';
+    toggle.textContent = enabled ? 'Orbs On' : 'Orbs Off';
   }
 
   if (toggle) {

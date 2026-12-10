@@ -37,7 +37,8 @@ jobs:
             --zip "${docs_zip}"
           mkdir -p site/downloads
           cp "${docs_zip}" site/downloads/
-          unzip -t "site/downloads/${docs_zip}"
+          cp "${docs_zip}" site/downloads/retrOPLore-Documentation.zip
+          unzip -t site/downloads/retrOPLore-Documentation.zip
 
       - name: Upload documentation artifact
         uses: actions/upload-artifact@v4
