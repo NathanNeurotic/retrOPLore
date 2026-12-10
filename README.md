@@ -59,6 +59,8 @@ Both `eecore_093` and `eecore_093plus` link at `0x00088000` with `VMC + GSM + CH
 
 ## Quick Start
 
+Extract the rolling `retrOPLore.zip` and copy `retrOPLore.elf` to a device your PS2 launcher can read. The ELF contains both cores and their runtime modules. The archive also includes `docs/index.html`, the license, and credits. [Download retrOPLore.zip](https://github.com/NathanNeurotic/retrOPLore/releases/download/rolling/retrOPLore.zip)
+
 Invoke `retrOPLore.elf` from a launcher or script using Neutrino-style CLI flags.
 
 ### USB ISO (FAT32 or exFAT)
