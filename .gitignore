@@ -1,0 +1,11 @@
+build-gcc/
+build-llvm/
+dist/
+docs-site/dist/
+tests/bin/
+.superpowers/
+*.o
+*.elf
+*.irx
+*.map
+*.zip
