@@ -552,7 +552,7 @@ targets:
       - usbmass_bd
       - dev9:ps2dev9
       - atad:ps2atad
-      - hdd:ps2hdd
+      - apa:ps2hdd
       - fs:ps2fs
       - netman
       - smap
