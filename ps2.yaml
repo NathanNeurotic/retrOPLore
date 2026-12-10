@@ -479,3 +479,82 @@ targets:
     include_dirs: [cores/093plus/modules/iopcore/eesync/]
     headers: *iop_headers
     imports_lst: cores/093plus/modules/iopcore/eesync/imports.lst
+
+  # =========================================================================
+  # Main retrOPLore Bootstrap Loader (0x01000000..0x01C00000, packed)
+  # =========================================================================
+  - name: retroplore
+    type: ee
+    sources:
+      - loader/src/main.c
+      - loader/src/cli.c
+      - loader/src/ioprp.c
+      - loader/src/patch_settings.c
+      - loader/src/argv_fmt.c
+      - loader/src/iso_meta.c
+      - loader/src/resolve_usb.c
+      - loader/src/resolve_hdd.c
+      - loader/src/resolve_smb.c
+      - loader/src/coredir.c
+      - loader/src/launch_093.c
+      - loader/src/launch_093plus.c
+      - loader/generated/ioprp_img.c
+    include_dirs: [loader/include]
+    headers: [kernel, filexio, patches, netman, ps2ips, hdd, atad, mc, poweroff, common, startup]
+    cflags: [-Wall, -Wextra, -fdata-sections, -ffunction-sections]
+    libs: [filexio, patches, netman, ps2ips, poweroff, kernel, gcc]
+    linkfile: loader/linkfile
+    ldflags: ["-Wl,-zmax-page-size=128", "-Wl,--gc-sections", "-Wl,-Map,retroplore.map"]
+    pack: true
+    embed_irx:
+      - eecore_093
+      - usb_cdvdman_093
+      - hdd_cdvdman_093
+      - hdd_hdpro_cdvdman_093
+      - smb_cdvdman_093
+      - cdvdfsv_093
+      - usb_mcemu_093
+      - hdd_mcemu_093
+      - smb_mcemu_093
+      - smstcpip_093
+      - smap_ingame_093
+      - smbinit_093
+      - udnl_093
+      - imgdrv_093
+      - eesync_093
+      - eecore_093plus
+      - usb_cdvdman_093plus
+      - hdd_cdvdman_093plus
+      - hdd_hdpro_cdvdman_093plus
+      - smb_cdvdman_093plus
+      - cdvdfsv_093plus
+      - usb_mcemu_093plus
+      - hdd_mcemu_093plus
+      - smb_mcemu_093plus
+      - smstcpip_093plus
+      - smap_ingame_093plus
+      - smbinit_093plus
+      - resetspu_093plus
+      - apemodpatch_093plus
+      - cleareffects_093plus
+      - f2techioppatch_093plus
+      - iremsndpatch_093plus
+      - udnl_093plus
+      - imgdrv_093plus
+      - eesync_093plus
+      - iomanx
+      - filexio
+      - bdm
+      - bdmfs_fatfs
+      - usbd
+      - usbmass_bd
+      - dev9:ps2dev9
+      - atad:ps2atad
+      - hdd:ps2hdd
+      - fs:ps2fs
+      - netman
+      - smap
+      - ps2ip-nm:ps2ip
+      - ps2ips-iop:ps2ips
+      - smbman
+      - poweroff

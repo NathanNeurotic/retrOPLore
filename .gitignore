@@ -4,6 +4,7 @@ dist/
 docs-site/dist/
 tests/bin/
 .superpowers/
+.clangd
 *.o
 *.elf
 *.irx
