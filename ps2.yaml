@@ -1,0 +1,481 @@
+project: retroplore
+
+targets:
+  # =========================================================================
+  # OPL 0.9.3 (tag 0.9.3, commit d3cf63262) - 15 core targets
+  # =========================================================================
+  - name: eecore_093
+    type: ee
+    sources:
+      - cores/093/ee_core/src/main.c
+      - cores/093/ee_core/src/syshook.c
+      - cores/093/ee_core/src/iopmgr.c
+      - cores/093/ee_core/src/modmgr.c
+      - cores/093/ee_core/src/util.c
+      - cores/093/ee_core/src/patches.c
+      - cores/093/ee_core/src/patches_asm.S
+      - cores/093/ee_core/src/padhook.c
+      - cores/093/ee_core/src/spu.c
+      - cores/093/ee_core/src/tlb.c
+      - cores/093/ee_core/src/asm.S
+      - cores/093/ee_core/src/crt0.s
+      - cores/093/ee_core/src/gsm_engine.S
+      - cores/093/ee_core/src/gsm_api.c
+      - cores/093/ee_core/src/cheat_engine.S
+      - cores/093/ee_core/src/cheat_api.c
+    include_dirs: [cores/093/ee_core/include, cores/093/ee_core]
+    headers: [patches, cdvd, filexio, ps2ips, pad, mc, poweroff]
+    defines: [VMC, GSM, CHEAT]
+    cflags: [-std=gnu89, -fcommon, -Wall]
+    libs: [patches, kernel, gcc]
+    linkfile: cores/093/ee_core/linkfile
+    opt: -Os
+    ldflags: [-nostartfiles, -nostdlib, "-Wl,-Map,eecore_093.map"]
+
+  - name: usb_cdvdman_093
+    type: iop
+    sources:
+      - cores/093/modules/iopcore/cdvdman/cdvdman.c
+      - cores/093/modules/iopcore/cdvdman/streaming.c
+      - cores/093/modules/iopcore/cdvdman/ioplib_util.c
+      - cores/093/modules/iopcore/cdvdman/smsutils.s
+      - cores/093/modules/iopcore/cdvdman/device-usb.c
+      - cores/093/modules/iopcore/cdvdman/mass_driver.c
+    include_dirs: [cores/093/modules/iopcore/cdvdman/, cores/093/modules/iopcore/common]
+    headers: &iop_headers [common, startup, stdio, ioman, iomanx, intrman, excepman, loadcore, sysmem, sysclib, threadman, timrman, dmacman, heaplib, sifcmd, sifman, modload, cdvd, dev9, smap, netman, ps2ip-nm, bdm, usbd, sio2man, padman, mcman, secrman, sior, atad, libsd, spu2, vblank, ioptrap, poweroff, filexio, iopmgr, ioprpgen, cdvdfsv, ssbusc]
+    defines: [USB_DRIVER, VMC_DRIVER]
+    imports_lst: cores/093/modules/iopcore/cdvdman/imports.lst
+    exports_tab: cores/093/modules/iopcore/cdvdman/exports.tab
+
+  - name: hdd_cdvdman_093
+    type: iop
+    sources:
+      - cores/093/modules/iopcore/cdvdman/cdvdman.c
+      - cores/093/modules/iopcore/cdvdman/streaming.c
+      - cores/093/modules/iopcore/cdvdman/ioplib_util.c
+      - cores/093/modules/iopcore/cdvdman/smsutils.s
+      - cores/093/modules/iopcore/cdvdman/device-hdd.c
+      - cores/093/modules/iopcore/cdvdman/dev9.c
+      - cores/093/modules/iopcore/cdvdman/atad.c
+    include_dirs: [cores/093/modules/iopcore/cdvdman/, cores/093/modules/iopcore/common]
+    headers: *iop_headers
+    defines: [HDD_DRIVER, VMC_DRIVER]
+    imports_lst: cores/093/modules/iopcore/cdvdman/imports.lst
+    exports_tab: cores/093/modules/iopcore/cdvdman/exports.tab
+
+  - name: hdd_hdpro_cdvdman_093
+    type: iop
+    sources:
+      - cores/093/modules/iopcore/cdvdman/cdvdman.c
+      - cores/093/modules/iopcore/cdvdman/streaming.c
+      - cores/093/modules/iopcore/cdvdman/ioplib_util.c
+      - cores/093/modules/iopcore/cdvdman/smsutils.s
+      - cores/093/modules/iopcore/cdvdman/device-hdd.c
+      - cores/093/modules/iopcore/cdvdman/hdpro_atad.c
+    include_dirs: [cores/093/modules/iopcore/cdvdman/, cores/093/modules/iopcore/common]
+    headers: *iop_headers
+    defines: [HDD_DRIVER, HD_PRO, VMC_DRIVER]
+    imports_lst: cores/093/modules/iopcore/cdvdman/imports.lst
+    exports_tab: cores/093/modules/iopcore/cdvdman/exports.tab
+
+  - name: smb_cdvdman_093
+    type: iop
+    sources:
+      - cores/093/modules/iopcore/cdvdman/cdvdman.c
+      - cores/093/modules/iopcore/cdvdman/streaming.c
+      - cores/093/modules/iopcore/cdvdman/ioplib_util.c
+      - cores/093/modules/iopcore/cdvdman/smsutils.s
+      - cores/093/modules/iopcore/cdvdman/device-smb.c
+      - cores/093/modules/iopcore/cdvdman/dev9.c
+      - cores/093/modules/iopcore/cdvdman/smb.c
+    include_dirs: [cores/093/modules/iopcore/cdvdman/, cores/093/modules/iopcore/common, cores/093/modules/network/common]
+    headers: *iop_headers
+    defines: [SMB_DRIVER, VMC_DRIVER]
+    imports_lst: cores/093/modules/iopcore/cdvdman/imports.lst
+    exports_tab: cores/093/modules/iopcore/cdvdman/exports.tab
+
+  - name: cdvdfsv_093
+    type: iop
+    sources: [cores/093/modules/iopcore/cdvdfsv/cdvdfsv.c]
+    include_dirs: [cores/093/modules/iopcore/cdvdfsv/, cores/093/modules/iopcore/common]
+    headers: *iop_headers
+    imports_lst: cores/093/modules/iopcore/cdvdfsv/imports.lst
+    exports_tab: cores/093/modules/iopcore/cdvdfsv/exports.tab
+
+  - name: usb_mcemu_093
+    type: iop
+    sources:
+      - cores/093/modules/mcemu/mcemu.c
+      - cores/093/modules/mcemu/mcemu_io.c
+      - cores/093/modules/mcemu/mcemu_sys.c
+      - cores/093/modules/mcemu/mcemu_var.c
+      - cores/093/modules/mcemu/mcemu_rpc.c
+      - cores/093/modules/mcemu/device-usb.c
+    include_dirs: [cores/093/modules/mcemu/]
+    headers: *iop_headers
+    defines: [USB_DRIVER]
+    imports_lst: cores/093/modules/mcemu/imports.lst
+
+  - name: hdd_mcemu_093
+    type: iop
+    sources:
+      - cores/093/modules/mcemu/mcemu.c
+      - cores/093/modules/mcemu/mcemu_io.c
+      - cores/093/modules/mcemu/mcemu_sys.c
+      - cores/093/modules/mcemu/mcemu_var.c
+      - cores/093/modules/mcemu/mcemu_rpc.c
+      - cores/093/modules/mcemu/device-hdd.c
+    include_dirs: [cores/093/modules/mcemu/]
+    headers: *iop_headers
+    defines: [HDD_DRIVER]
+    imports_lst: cores/093/modules/mcemu/imports.lst
+
+  - name: smb_mcemu_093
+    type: iop
+    sources:
+      - cores/093/modules/mcemu/mcemu.c
+      - cores/093/modules/mcemu/mcemu_io.c
+      - cores/093/modules/mcemu/mcemu_sys.c
+      - cores/093/modules/mcemu/mcemu_var.c
+      - cores/093/modules/mcemu/mcemu_rpc.c
+      - cores/093/modules/mcemu/device-smb.c
+    include_dirs: [cores/093/modules/mcemu/]
+    headers: *iop_headers
+    defines: [SMB_DRIVER]
+    imports_lst: cores/093/modules/mcemu/imports.lst
+
+  - name: smstcpip_093
+    type: iop
+    sources:
+      - cores/093/modules/network/SMSTCPIP/ps2ip.c
+      - cores/093/modules/network/SMSTCPIP/inet.s
+      - cores/093/modules/network/SMSTCPIP/ip.c
+      - cores/093/modules/network/SMSTCPIP/ip_addr.c
+      - cores/093/modules/network/SMSTCPIP/ip_frag.c
+      - cores/093/modules/network/SMSTCPIP/etharp.c
+      - cores/093/modules/network/SMSTCPIP/tcp_in.c
+      - cores/093/modules/network/SMSTCPIP/tcp_out.c
+      - cores/093/modules/network/SMSTCPIP/tcp.c
+      - cores/093/modules/network/SMSTCPIP/tcpip.c
+      - cores/093/modules/network/SMSTCPIP/mem.c
+      - cores/093/modules/network/SMSTCPIP/api_lib.c
+      - cores/093/modules/network/SMSTCPIP/api_msg.c
+      - cores/093/modules/network/SMSTCPIP/sockets.c
+      - cores/093/modules/network/SMSTCPIP/netif.c
+      - cores/093/modules/network/SMSTCPIP/udp.c
+      - cores/093/modules/network/SMSTCPIP/memp.c
+      - cores/093/modules/network/SMSTCPIP/icmp.c
+      - cores/093/modules/network/SMSTCPIP/pbuf.c
+    include_dirs: [cores/093/modules/network/SMSTCPIP/, cores/093/modules/network/SMSTCPIP/include, cores/093/modules/iopcore/common]
+    headers: *iop_headers
+    defines: [LWIP_NOASSERT, INGAME_DRIVER]
+    cflags: [-mno-memcpy, -Wno-attributes, -Wno-array-bounds, -Wno-unused-but-set-variable]
+    imports_lst: cores/093/modules/network/SMSTCPIP/imports.lst
+    exports_tab: cores/093/modules/network/SMSTCPIP/exports.tab
+
+  - name: smap_ingame_093
+    type: iop
+    sources:
+      - cores/093/modules/network/smap-ingame/main.c
+      - cores/093/modules/network/smap-ingame/smap.c
+      - cores/093/modules/network/smap-ingame/xfer.c
+    include_dirs: [cores/093/modules/network/smap-ingame/, cores/093/modules/iopcore/common, cores/093/modules/network/common]
+    headers: *iop_headers
+    defines: [_IOP]
+    cflags: [-std=gnu89]
+    imports_lst: cores/093/modules/network/smap-ingame/imports.lst
+
+  - name: smbinit_093
+    type: iop
+    sources:
+      - cores/093/modules/network/smbinit/main.c
+      - cores/093/modules/network/smbinit/smbauth.c
+      - cores/093/modules/network/smbinit/des.c
+      - cores/093/modules/network/smbinit/md4.c
+    include_dirs: [cores/093/modules/network/smbinit/, cores/093/modules/iopcore/common]
+    headers: *iop_headers
+    imports_lst: cores/093/modules/network/smbinit/imports.lst
+
+  - name: udnl_093
+    type: iop
+    sources:
+      - cores/093/modules/iopcore/udnl/udnl.c
+      - cores/093/modules/iopcore/udnl/udnl_asm.s
+      - cores/093/modules/iopcore/udnl/IOPRP_img.c
+    include_dirs: [cores/093/modules/iopcore/udnl/, cores/093/modules/iopcore/udnl/include]
+    headers: *iop_headers
+    cflags: [-mno-check-zero-division]
+    imports_lst: cores/093/modules/iopcore/udnl/imports.lst
+
+  - name: imgdrv_093
+    type: iop
+    sources: [cores/093/modules/iopcore/imgdrv/imgdrv.c]
+    include_dirs: [cores/093/modules/iopcore/imgdrv/]
+    headers: *iop_headers
+    cflags: [-std=gnu89]
+    imports_lst: cores/093/modules/iopcore/imgdrv/imports.lst
+
+  - name: eesync_093
+    type: iop
+    sources: [cores/093/modules/iopcore/eesync/eesync.c]
+    include_dirs: [cores/093/modules/iopcore/eesync/]
+    headers: *iop_headers
+    imports_lst: cores/093/modules/iopcore/eesync/imports.lst
+
+  # =========================================================================
+  # OPL 0.9.3+ (pre-newlib, commit 3dca735ec) - 20 core targets
+  # =========================================================================
+  - name: eecore_093plus
+    type: ee
+    sources:
+      - cores/093plus/ee_core/src/main.c
+      - cores/093plus/ee_core/src/syshook.c
+      - cores/093plus/ee_core/src/iopmgr.c
+      - cores/093plus/ee_core/src/modmgr.c
+      - cores/093plus/ee_core/src/util.c
+      - cores/093plus/ee_core/src/patches.c
+      - cores/093plus/ee_core/src/patches_asm.S
+      - cores/093plus/ee_core/src/padhook.c
+      - cores/093plus/ee_core/src/cd_igr_rpc.c
+      - cores/093plus/ee_core/src/tlb.c
+      - cores/093plus/ee_core/src/asm.S
+      - cores/093plus/ee_core/src/crt0.s
+      - cores/093plus/ee_core/src/gsm_engine.S
+      - cores/093plus/ee_core/src/gsm_api.c
+      - cores/093plus/ee_core/src/dve_reg.S
+      - cores/093plus/ee_core/src/cheat_engine.S
+      - cores/093plus/ee_core/src/cheat_api.c
+    include_dirs: [cores/093plus/ee_core/include, cores/093plus/ee_core]
+    headers: [patches, cdvd, filexio, ps2ips, pad, mc, poweroff]
+    cflags: [-fcommon, -Wall]
+    libs: [patches, kernel, gcc]
+    linkfile: cores/093plus/ee_core/linkfile
+    opt: -Os
+    ldflags: [-nostartfiles, -nostdlib, "-Wl,-Map,eecore_093plus.map"]
+
+  - name: usb_cdvdman_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/iopcore/cdvdman/cdvdman.c
+      - cores/093plus/modules/iopcore/cdvdman/streaming.c
+      - cores/093plus/modules/iopcore/cdvdman/ioplib_util.c
+      - cores/093plus/modules/iopcore/cdvdman/smsutils.s
+      - cores/093plus/modules/iopcore/cdvdman/device-usb.c
+      - cores/093plus/modules/iopcore/cdvdman/mass_driver.c
+    include_dirs: [cores/093plus/modules/iopcore/cdvdman/, cores/093plus/modules/iopcore/common]
+    headers: *iop_headers
+    defines: [USB_DRIVER]
+    imports_lst: cores/093plus/modules/iopcore/cdvdman/imports.lst
+    exports_tab: cores/093plus/modules/iopcore/cdvdman/exports.tab
+
+  - name: hdd_cdvdman_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/iopcore/cdvdman/cdvdman.c
+      - cores/093plus/modules/iopcore/cdvdman/streaming.c
+      - cores/093plus/modules/iopcore/cdvdman/ioplib_util.c
+      - cores/093plus/modules/iopcore/cdvdman/smsutils.s
+      - cores/093plus/modules/iopcore/cdvdman/device-hdd.c
+      - cores/093plus/modules/iopcore/cdvdman/dev9.c
+      - cores/093plus/modules/iopcore/cdvdman/atad.c
+    include_dirs: [cores/093plus/modules/iopcore/cdvdman/, cores/093plus/modules/iopcore/common]
+    headers: *iop_headers
+    defines: [HDD_DRIVER, __USE_DEV9]
+    imports_lst: cores/093plus/modules/iopcore/cdvdman/imports.lst
+    exports_tab: cores/093plus/modules/iopcore/cdvdman/exports.tab
+
+  - name: hdd_hdpro_cdvdman_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/iopcore/cdvdman/cdvdman.c
+      - cores/093plus/modules/iopcore/cdvdman/streaming.c
+      - cores/093plus/modules/iopcore/cdvdman/ioplib_util.c
+      - cores/093plus/modules/iopcore/cdvdman/smsutils.s
+      - cores/093plus/modules/iopcore/cdvdman/device-hdd.c
+      - cores/093plus/modules/iopcore/cdvdman/hdpro_atad.c
+    include_dirs: [cores/093plus/modules/iopcore/cdvdman/, cores/093plus/modules/iopcore/common]
+    headers: *iop_headers
+    defines: [HDD_DRIVER, HD_PRO]
+    imports_lst: cores/093plus/modules/iopcore/cdvdman/imports.lst
+    exports_tab: cores/093plus/modules/iopcore/cdvdman/exports.tab
+
+  - name: smb_cdvdman_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/iopcore/cdvdman/cdvdman.c
+      - cores/093plus/modules/iopcore/cdvdman/streaming.c
+      - cores/093plus/modules/iopcore/cdvdman/ioplib_util.c
+      - cores/093plus/modules/iopcore/cdvdman/smsutils.s
+      - cores/093plus/modules/iopcore/cdvdman/device-smb.c
+      - cores/093plus/modules/iopcore/cdvdman/dev9.c
+      - cores/093plus/modules/iopcore/cdvdman/smb.c
+    include_dirs: [cores/093plus/modules/iopcore/cdvdman/, cores/093plus/modules/iopcore/common, cores/093plus/modules/network/common]
+    headers: *iop_headers
+    defines: [SMB_DRIVER, __USE_DEV9]
+    imports_lst: cores/093plus/modules/iopcore/cdvdman/imports.lst
+    exports_tab: cores/093plus/modules/iopcore/cdvdman/exports.tab
+
+  - name: cdvdfsv_093plus
+    type: iop
+    sources: [cores/093plus/modules/iopcore/cdvdfsv/cdvdfsv.c]
+    include_dirs: [cores/093plus/modules/iopcore/cdvdfsv/, cores/093plus/modules/iopcore/common]
+    headers: *iop_headers
+    imports_lst: cores/093plus/modules/iopcore/cdvdfsv/imports.lst
+    exports_tab: cores/093plus/modules/iopcore/cdvdfsv/exports.tab
+
+  - name: usb_mcemu_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/mcemu/mcemu.c
+      - cores/093plus/modules/mcemu/mcemu_io.c
+      - cores/093plus/modules/mcemu/mcemu_sys.c
+      - cores/093plus/modules/mcemu/mcemu_var.c
+      - cores/093plus/modules/mcemu/mcemu_rpc.c
+      - cores/093plus/modules/mcemu/device-usb.c
+    include_dirs: [cores/093plus/modules/mcemu/]
+    headers: *iop_headers
+    defines: [USB_DRIVER]
+    imports_lst: cores/093plus/modules/mcemu/imports.lst
+
+  - name: hdd_mcemu_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/mcemu/mcemu.c
+      - cores/093plus/modules/mcemu/mcemu_io.c
+      - cores/093plus/modules/mcemu/mcemu_sys.c
+      - cores/093plus/modules/mcemu/mcemu_var.c
+      - cores/093plus/modules/mcemu/mcemu_rpc.c
+      - cores/093plus/modules/mcemu/device-hdd.c
+    include_dirs: [cores/093plus/modules/mcemu/]
+    headers: *iop_headers
+    defines: [HDD_DRIVER]
+    imports_lst: cores/093plus/modules/mcemu/imports.lst
+
+  - name: smb_mcemu_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/mcemu/mcemu.c
+      - cores/093plus/modules/mcemu/mcemu_io.c
+      - cores/093plus/modules/mcemu/mcemu_sys.c
+      - cores/093plus/modules/mcemu/mcemu_var.c
+      - cores/093plus/modules/mcemu/mcemu_rpc.c
+      - cores/093plus/modules/mcemu/device-smb.c
+    include_dirs: [cores/093plus/modules/mcemu/]
+    headers: *iop_headers
+    defines: [SMB_DRIVER]
+    imports_lst: cores/093plus/modules/mcemu/imports.lst
+
+  - name: smstcpip_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/network/SMSTCPIP/ps2ip.c
+      - cores/093plus/modules/network/SMSTCPIP/inet.s
+      - cores/093plus/modules/network/SMSTCPIP/ip.c
+      - cores/093plus/modules/network/SMSTCPIP/ip_addr.c
+      - cores/093plus/modules/network/SMSTCPIP/ip_frag.c
+      - cores/093plus/modules/network/SMSTCPIP/etharp.c
+      - cores/093plus/modules/network/SMSTCPIP/tcp_in.c
+      - cores/093plus/modules/network/SMSTCPIP/tcp_out.c
+      - cores/093plus/modules/network/SMSTCPIP/tcp.c
+      - cores/093plus/modules/network/SMSTCPIP/tcpip.c
+      - cores/093plus/modules/network/SMSTCPIP/mem.c
+      - cores/093plus/modules/network/SMSTCPIP/api_lib.c
+      - cores/093plus/modules/network/SMSTCPIP/api_msg.c
+      - cores/093plus/modules/network/SMSTCPIP/sockets.c
+      - cores/093plus/modules/network/SMSTCPIP/netif.c
+      - cores/093plus/modules/network/SMSTCPIP/udp.c
+      - cores/093plus/modules/network/SMSTCPIP/memp.c
+      - cores/093plus/modules/network/SMSTCPIP/icmp.c
+      - cores/093plus/modules/network/SMSTCPIP/pbuf.c
+      - cores/093plus/modules/network/SMSTCPIP/timers.c
+    include_dirs: [cores/093plus/modules/network/SMSTCPIP/, cores/093plus/modules/network/SMSTCPIP/include, cores/093plus/modules/iopcore/common]
+    headers: *iop_headers
+    defines: [LWIP_NOASSERT, INGAME_DRIVER, INTERRUPT_CTX_INPKT]
+    cflags: [-mno-memcpy, -Wno-attributes, -Wno-array-bounds, -Wno-unused-but-set-variable]
+    imports_lst: cores/093plus/modules/network/SMSTCPIP/imports.lst
+    exports_tab: cores/093plus/modules/network/SMSTCPIP/exports.tab
+
+  - name: smap_ingame_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/network/smap-ingame/main.c
+      - cores/093plus/modules/network/smap-ingame/smap.c
+      - cores/093plus/modules/network/smap-ingame/xfer.c
+    include_dirs: [cores/093plus/modules/network/smap-ingame/, cores/093plus/modules/iopcore/common, cores/093plus/modules/network/common]
+    headers: *iop_headers
+    defines: [_IOP]
+    imports_lst: cores/093plus/modules/network/smap-ingame/imports.lst
+
+  - name: smbinit_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/network/smbinit/main.c
+      - cores/093plus/modules/network/smbinit/smbauth.c
+      - cores/093plus/modules/network/smbinit/des.c
+      - cores/093plus/modules/network/smbinit/md4.c
+    include_dirs: [cores/093plus/modules/network/smbinit/, cores/093plus/modules/iopcore/common]
+    headers: *iop_headers
+    imports_lst: cores/093plus/modules/network/smbinit/imports.lst
+
+  - name: resetspu_093plus
+    type: iop
+    sources: [cores/093plus/modules/iopcore/resetspu/resetspu.c]
+    include_dirs: [cores/093plus/modules/iopcore/resetspu/]
+    headers: *iop_headers
+    imports_lst: cores/093plus/modules/iopcore/resetspu/imports.lst
+
+  - name: apemodpatch_093plus
+    type: iop
+    sources: [cores/093plus/modules/iopcore/patches/apemodpatch/main.c]
+    include_dirs: [cores/093plus/modules/iopcore/patches/apemodpatch/]
+    headers: *iop_headers
+    imports_lst: cores/093plus/modules/iopcore/patches/apemodpatch/imports.lst
+
+  - name: cleareffects_093plus
+    type: iop
+    sources: [cores/093plus/modules/iopcore/patches/cleareffects/main.c]
+    include_dirs: [cores/093plus/modules/iopcore/patches/cleareffects/]
+    headers: *iop_headers
+    imports_lst: cores/093plus/modules/iopcore/patches/cleareffects/imports.lst
+
+  - name: f2techioppatch_093plus
+    type: iop
+    sources: [cores/093plus/modules/iopcore/patches/f2techioppatch/main.c]
+    include_dirs: [cores/093plus/modules/iopcore/patches/f2techioppatch/]
+    headers: *iop_headers
+    imports_lst: cores/093plus/modules/iopcore/patches/f2techioppatch/imports.lst
+
+  - name: iremsndpatch_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/iopcore/patches/iremsndpatch/main.c
+      - cores/093plus/modules/iopcore/patches/iremsndpatch/asm.S
+    include_dirs: [cores/093plus/modules/iopcore/patches/iremsndpatch/]
+    headers: *iop_headers
+    imports_lst: cores/093plus/modules/iopcore/patches/iremsndpatch/imports.lst
+
+  - name: udnl_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/iopcore/udnl/udnl.c
+      - cores/093plus/modules/iopcore/udnl/udnl_asm.s
+      - cores/093plus/modules/iopcore/udnl/IOPRP_img.c
+    include_dirs: [cores/093plus/modules/iopcore/udnl/, cores/093plus/modules/iopcore/udnl/include]
+    headers: *iop_headers
+    cflags: [-mno-check-zero-division]
+    imports_lst: cores/093plus/modules/iopcore/udnl/imports.lst
+
+  - name: imgdrv_093plus
+    type: iop
+    sources: [cores/093plus/modules/iopcore/imgdrv/imgdrv.c]
+    include_dirs: [cores/093plus/modules/iopcore/imgdrv/]
+    headers: *iop_headers
+    cflags: [-std=gnu89]
+    imports_lst: cores/093plus/modules/iopcore/imgdrv/imports.lst
+
+  - name: eesync_093plus
+    type: iop
+    sources: [cores/093plus/modules/iopcore/eesync/eesync.c]
+    include_dirs: [cores/093plus/modules/iopcore/eesync/]
+    headers: *iop_headers
+    imports_lst: cores/093plus/modules/iopcore/eesync/imports.lst
