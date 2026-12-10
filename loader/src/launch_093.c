@@ -47,6 +47,12 @@ extern unsigned char smap_ingame_093_irx[];
 extern unsigned int size_smap_ingame_093_irx;
 extern unsigned char smbinit_093_irx[];
 extern unsigned int size_smbinit_093_irx;
+extern unsigned char usb_mcemu_093_irx[];
+extern unsigned int size_usb_mcemu_093_irx;
+extern unsigned char hdd_mcemu_093_irx[];
+extern unsigned int size_hdd_mcemu_093_irx;
+extern unsigned char smb_mcemu_093_irx[];
+extern unsigned int size_smb_mcemu_093_irx;
 extern unsigned char usbd_irx[];
 extern unsigned int size_usbd_irx;
 
@@ -65,6 +71,9 @@ int retroplore_launch_093(
     const char *cdvdman_name;
     const void *cdvdman_fb;
     unsigned int cdvdman_fb_sz;
+    const char *mcemu_name;
+    const void *mcemu_fb;
+    unsigned int mcemu_fb_sz;
     rp_blob_t eecore = {NULL, 0u, 0};
     rp_blob_t udnl = {NULL, 0u, 0};
     rp_blob_t imgdrv = {NULL, 0u, 0};
@@ -72,6 +81,9 @@ int retroplore_launch_093(
     rp_blob_t smap = {NULL, 0u, 0};
     rp_blob_t smstcpip = {NULL, 0u, 0};
     rp_blob_t smbinit = {NULL, 0u, 0};
+    rp_blob_t mcemu_blob = {NULL, 0u, 0};
+    void *mcemu_rw = NULL;
+    unsigned int mcemu_rw_sz = 0u;
     void *patched_ioprp = NULL;
     unsigned int patched_ioprp_sz = 0u;
     rp_irxptr_t entries[10];
@@ -92,11 +104,16 @@ int retroplore_launch_093(
 
     if (opts->logo)
         printf("warning: -logo is not supported on -core=093; ignoring\n");
+    if (opts->gsm_enabled && opts->gsm_count == 11)
+        printf("warning: -gsm= extended fields 9..11 ignored on -core=093\n");
 
     if (opts->bsd == BSD_USB) {
         cdvdman_name = "usb_cdvdman.irx";
         cdvdman_fb = usb_cdvdman_093_irx;
         cdvdman_fb_sz = size_usb_cdvdman_093_irx;
+        mcemu_name = "usb_mcemu.irx";
+        mcemu_fb = usb_mcemu_093_irx;
+        mcemu_fb_sz = size_usb_mcemu_093_irx;
     } else if (opts->bsd == BSD_ATA) {
         if (opts->hdpro) {
             cdvdman_name = "hdd_hdpro_cdvdman.irx";
@@ -107,10 +124,16 @@ int retroplore_launch_093(
             cdvdman_fb = hdd_cdvdman_093_irx;
             cdvdman_fb_sz = size_hdd_cdvdman_093_irx;
         }
+        mcemu_name = "hdd_mcemu.irx";
+        mcemu_fb = hdd_mcemu_093_irx;
+        mcemu_fb_sz = size_hdd_mcemu_093_irx;
     } else if (opts->bsd == BSD_SMB) {
         cdvdman_name = "smb_cdvdman.irx";
         cdvdman_fb = smb_cdvdman_093_irx;
         cdvdman_fb_sz = size_smb_cdvdman_093_irx;
+        mcemu_name = "smb_mcemu.irx";
+        mcemu_fb = smb_mcemu_093_irx;
+        mcemu_fb_sz = size_smb_mcemu_093_irx;
     } else {
         launch_set_err(errbuf, errlen, "unsupported backend for launch_093");
         return -1;
@@ -164,14 +187,28 @@ int retroplore_launch_093(
         entries[modcount++].ptr = smbinit.ptr;
     }
 
+    if (!mcemu_irx || mcemu_size == 0u) {
+        if (rp_resolve_mcemu_blob(opts, mcemu_name, mcemu_fb, mcemu_fb_sz, &mcemu_blob, errbuf, errlen) != 0)
+            goto fail;
+    }
+
+    retroplore_coredir_shutdown();
+
     if (mcemu_irx && mcemu_size > 0u) {
         entries[modcount].info = mcemu_size | RP_SET_OPL_MOD_ID(MOD093_ID_MCEMU);
         entries[modcount++].ptr = (void *)mcemu_irx;
+    } else if (mcemu_blob.ptr && mcemu_blob.size > 0u) {
+        rp_patch_mcemu_blob(opts, &mcemu_blob, &mcemu_rw, &mcemu_rw_sz);
+        if (mcemu_rw && mcemu_rw_sz > 0u) {
+            entries[modcount].info = mcemu_rw_sz | RP_SET_OPL_MOD_ID(MOD093_ID_MCEMU);
+            entries[modcount++].ptr = mcemu_rw;
+        }
     }
 
     if (opts->compat_mask & RETROPLORE_COMPAT_MODE_7) {
+        unsigned int mem_sz = (unsigned int)GetMemorySize();
         mod_start = RP_MOD_STORAGE_HI;
-        mem_limit = (unsigned int)GetMemorySize();
+        mem_limit = (mem_sz > 0x4000u) ? (mem_sz - 0x4000u) : 0u;
     } else {
         mod_start = RP_MOD_STORAGE;
         mem_limit = RP_LOW_MEM_LIMIT;
@@ -190,14 +227,14 @@ int retroplore_launch_093(
         goto fail;
     }
 
-    retroplore_coredir_shutdown();
-
     /* Wipe low user memory (0x00082000-0x00100000) before placing ee_core & ModuleStorage. */
     memset((void *)0x00082000u, 0, 0x00100000u - 0x00082000u);
 
     rp_pack_mod_storage((void *)(uintptr_t)mod_start, entries, modcount);
     rp_copy_eecore_elf(eecore.ptr);
 
+    free(mcemu_rw);
+    rp_blob_free(&mcemu_blob);
     free(patched_ioprp);
     rp_blob_free(&smbinit);
     rp_blob_free(&smstcpip);
@@ -218,6 +255,8 @@ int retroplore_launch_093(
     return -1;
 
 fail:
+    free(mcemu_rw);
+    rp_blob_free(&mcemu_blob);
     free(patched_ioprp);
     rp_blob_free(&smbinit);
     rp_blob_free(&smstcpip);

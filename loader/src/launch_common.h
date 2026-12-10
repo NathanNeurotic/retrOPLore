@@ -5,6 +5,7 @@
 #include "coredir.h"
 #include "ioprp.h"
 #include "patch_settings.h"
+#include "resolve_vmc.h"
 
 #include <tamtypes.h>
 
@@ -313,6 +314,74 @@ static unsigned int rp_calc_mod_storage_size(const rp_irxptr_t *entries, int cou
             total += (sz + 0xFu) & ~0xFu;
     }
     return (total + 0x3Fu) & ~0x3Fu;
+}
+
+static int rp_resolve_mcemu_blob(
+    const retroplore_opts_t *opts,
+    const char *mcemu_filename,
+    const void *mcemu_fallback,
+    unsigned int mcemu_fallback_size,
+    rp_blob_t *out_blob,
+    char *errbuf,
+    size_t errlen)
+{
+    if (!opts || (opts->mc0[0] == '\0' && opts->mc1[0] == '\0')) {
+        out_blob->ptr = NULL;
+        out_blob->size = 0u;
+        out_blob->owned = 0;
+        return 0;
+    }
+
+    return rp_resolve_blob(
+        opts->coredir,
+        mcemu_filename,
+        mcemu_fallback,
+        mcemu_fallback_size,
+        out_blob,
+        errbuf,
+        errlen);
+}
+
+static void rp_patch_mcemu_blob(
+    const retroplore_opts_t *opts,
+    rp_blob_t *mcemu_blob,
+    void **out_mcemu_rw,
+    unsigned int *out_mcemu_size)
+{
+    void *rw;
+    int active_slots = 0;
+
+    *out_mcemu_rw = NULL;
+    *out_mcemu_size = 0u;
+
+    if (!mcemu_blob || !mcemu_blob->ptr || mcemu_blob->size == 0u)
+        return;
+
+    rw = malloc(mcemu_blob->size);
+    if (!rw) {
+        printf("warning: out of memory allocating mcemu buffer (%u bytes); skipping VMC\n",
+               mcemu_blob->size);
+        rp_blob_free(mcemu_blob);
+        return;
+    }
+
+    memcpy(rw, mcemu_blob->ptr, mcemu_blob->size);
+    if (retroplore_resolve_vmc(opts, rw, mcemu_blob->size, &active_slots) != 0) {
+        printf("warning: failed to patch mcemu IRX; skipping VMC\n");
+        free(rw);
+        rp_blob_free(mcemu_blob);
+        return;
+    }
+
+    if (active_slots == 0) {
+        free(rw);
+        rp_blob_free(mcemu_blob);
+        return;
+    }
+
+    *out_mcemu_rw = rw;
+    *out_mcemu_size = mcemu_blob->size;
+    rp_blob_free(mcemu_blob);
 }
 
 static void rp_pack_mod_storage(void *mod_storage, const rp_irxptr_t *entries, int count)

@@ -21,7 +21,7 @@ if (-not (Test-Path $loaderInc) -or -not (Test-Path $loaderSrcDir)) {
 }
 
 # Host-testable units in loader/src (exclude PS2-only EE runtime units).
-$ps2Only = @('main.c', 'coredir.c', 'launch_093.c', 'launch_093plus.c', 'resolve_usb.c', 'resolve_hdd.c', 'resolve_smb.c')
+$ps2Only = @('main.c', 'coredir.c', 'launch_093.c', 'launch_093plus.c', 'resolve_usb.c', 'resolve_hdd.c', 'resolve_smb.c', 'resolve_vmc.c')
 $hostSrcs = Get-ChildItem -Path $loaderSrcDir -Filter '*.c' -ErrorAction SilentlyContinue |
     Where-Object { $ps2Only -notcontains $_.Name } |
     ForEach-Object { $_.FullName }
