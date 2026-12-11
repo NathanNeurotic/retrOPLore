@@ -56,6 +56,7 @@ static const char *bsd_mode_str(retroplore_bsd_t bsd)
 {
     switch (bsd) {
     case BSD_USB:
+    case BSD_MX4SIO:
         return "USB_MODE";
     case BSD_ATA:
         return "HDD_MODE";

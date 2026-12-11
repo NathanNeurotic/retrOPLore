@@ -82,13 +82,16 @@ jobs:
           echo "${PS2BUILD_HOME}" >> "${GITHUB_PATH}"
           "${PS2BUILD_HOME}/ps2build" update
 
-      - name: Build all 35 core targets and retrOPLore.elf
+      - name: Build both legacy cores and stage the MX4SIO driver
         run: |
           set -euo pipefail
           ps2build build -c ps2.yaml -o build-gcc --toolchain gcc
-          mkdir -p dist
+          mkdir -p dist/modules
           cp -f build-gcc/bin/retroplore-packed.elf dist/retrOPLore.elf
+          cp "${PS2BUILD_HOME}/packages/core/mx4sio_bd_mini/bin/mx4sio_bd_mini.irx" dist/modules/
+          cp "${PS2BUILD_HOME}/licenses/core/LICENSE" dist/modules/PS2SDK-LICENSE.txt
           test -s dist/retrOPLore.elf
+          test -s dist/modules/mx4sio_bd_mini.irx
           ls -lh dist/retrOPLore.elf
 
       - name: Install clang for host unit tests
@@ -121,12 +124,14 @@ jobs:
           package_dir="$(mktemp -d "${RUNNER_TEMP}/retroplore-package.XXXXXX")"
           python3 docs-site/build.py --out "${package_dir}/docs"
           cp dist/retrOPLore.elf LICENSE CREDITS "${package_dir}/"
+          cp -r dist/modules "${package_dir}/"
           (
             cd "${package_dir}"
-            zip -q -9 -X -r retrOPLore.zip retrOPLore.elf LICENSE CREDITS docs
+            zip -q -9 -X -r retrOPLore.zip retrOPLore.elf LICENSE CREDITS docs modules
           )
           unzip -tq "${package_dir}/retrOPLore.zip"
           unzip -p "${package_dir}/retrOPLore.zip" retrOPLore.elf | cmp dist/retrOPLore.elf -
+          unzip -p "${package_dir}/retrOPLore.zip" modules/mx4sio_bd_mini.irx | cmp dist/modules/mx4sio_bd_mini.irx -
           mv "${package_dir}/retrOPLore.zip" dist/
           sha256sum dist/retrOPLore.zip
 
@@ -139,6 +144,9 @@ jobs:
           unzip -tq dist/retrOPLore-usb-test.zip
           unzip -p dist/retrOPLore-usb-test.zip RETROPLORE/retrOPLore.elf | cmp dist/retrOPLore.elf -
           unzip -p dist/retrOPLore-usb-test.zip RETROPLORE/RETROTEST.elf | cmp build-gcc/usb-test-launcher/bin/RETROTEST.elf -
+          for module_file in mx4sio_bd_mini.irx PS2SDK-LICENSE.txt; do
+            unzip -p dist/retrOPLore-usb-test.zip "RETROPLORE/modules/${module_file}" | cmp "dist/modules/${module_file}" -
+          done
           sha256sum dist/retrOPLore-usb-test.zip
 
       - name: Upload retrOPLore build and both download ZIPs
@@ -148,6 +156,7 @@ jobs:
           path: |
             dist/retrOPLore.elf
             dist/retrOPLore.zip
+            dist/modules/
             dist/retrOPLore-usb-test.zip
             LICENSE
             CREDITS
@@ -189,6 +198,7 @@ jobs:
           {
             printf 'Extract `retrOPLore.zip` and point your PS2 launcher at `retrOPLore.elf`. Open `docs/index.html` for the offline guide.\n\n'
             printf 'For a USB smoke test, extract `retrOPLore-usb-test.zip` to a FAT32 drive and run `mass:/RETROPLORE/RETROTEST.elf`. The kit includes a homebrew ISO, editable examples, and the argument reference.\n\n'
+            printf 'Both ZIPs include the external IRX for experimental MX4SIO support. The test kit includes an MX4SIO setup using the same homebrew ISO.\n\n'
             printf 'Built from `%s`. [Build and host test results](%s/%s/actions/runs/%s).\n\n' \
               "${GITHUB_SHA}" "${GITHUB_SERVER_URL}" "${GITHUB_REPOSITORY}" "${GITHUB_RUN_ID}"
             for archive in "${archives[@]}"; do

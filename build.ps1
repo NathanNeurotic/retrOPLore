@@ -7,6 +7,8 @@ $outDir = Join-Path $repoRoot 'build-gcc'
 $distDir = Join-Path $repoRoot 'dist'
 $packedElf = Join-Path $outDir 'bin\retroplore-packed.elf'
 $destElf = Join-Path $distDir 'retrOPLore.elf'
+$sdkHome = if ($env:PS2BUILD_HOME) { $env:PS2BUILD_HOME } else { Split-Path -Parent $ps2build }
+$moduleDir = Join-Path $distDir 'modules'
 
 if (-not (Test-Path $ps2build)) {
     Write-Error "ps2build executable not found at $ps2build"
@@ -25,8 +27,10 @@ if (-not (Test-Path $packedElf)) {
     exit 1
 }
 
-New-Item -ItemType Directory -Force -Path $distDir | Out-Null
+New-Item -ItemType Directory -Force -Path $moduleDir | Out-Null
 Copy-Item -Path $packedElf -Destination $destElf -Force
+Copy-Item -Path (Join-Path $sdkHome 'packages/core/mx4sio_bd_mini/bin/mx4sio_bd_mini.irx') -Destination $moduleDir -Force
+Copy-Item -Path (Join-Path $sdkHome 'licenses/core/LICENSE') -Destination (Join-Path $moduleDir 'PS2SDK-LICENSE.txt') -Force
 
 $size = (Get-Item $destElf).Length
 Write-Host "Built $destElf ($size bytes)"

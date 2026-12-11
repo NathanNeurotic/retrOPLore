@@ -108,6 +108,15 @@ static int copy_bounded(char *dst, size_t cap, const char *src)
     return 0;
 }
 
+static int mass_slot(const char *path)
+{
+    if (ascii_strncasecmp(path, "mass:", 5) == 0)
+        return 0;
+    if (ascii_strncasecmp(path, "mass", 4) == 0 && path[4] >= '0' && path[4] <= '9' && path[5] == ':')
+        return path[4] - '0';
+    return -1;
+}
+
 static coredir_dev_t classify_coredir(const char *coredir)
 {
     char part[64];
@@ -117,8 +126,7 @@ static coredir_dev_t classify_coredir(const char *coredir)
         return COREDIR_DEV_NONE;
     if (ascii_strncasecmp(coredir, "host:", 5) == 0)
         return COREDIR_DEV_HOST;
-    if (ascii_strncasecmp(coredir, "mass0:", 6) == 0 ||
-        ascii_strncasecmp(coredir, "mass:", 5) == 0)
+    if (mass_slot(coredir) >= 0)
         return COREDIR_DEV_MASS;
     if (retroplore_parse_pfs_path(coredir, part, sizeof(part), rel, sizeof(rel)) == 0)
         return COREDIR_DEV_PFS;
@@ -192,10 +200,12 @@ static int ensure_rom_mod(
     return 0;
 }
 
-static int init_usb_for_coredir(char *errbuf, size_t errlen)
+static int init_mass_for_binary_dir(const char *path, char *errbuf, size_t errlen)
 {
+    char mount[] = "mass0:/";
     int i;
 
+    mount[4] += mass_slot(path);
     if (ensure_irx_buf("usbd", "USB_driver", usbd_irx, size_usbd_irx, NULL, errbuf, errlen) != 0)
         return -1;
     if (ensure_irx_buf("bdm", "bdm", bdm_irx, size_bdm_irx, NULL, errbuf, errlen) != 0)
@@ -208,7 +218,7 @@ static int init_usb_for_coredir(char *errbuf, size_t errlen)
     fileXioInit();
 
     for (i = 0; i < 30; i++) {
-        int dfd = fileXioDopen("mass0:/");
+        int dfd = fileXioDopen(mount);
         if (dfd >= 0) {
             fileXioDclose(dfd);
             return 0;
@@ -216,7 +226,7 @@ static int init_usb_for_coredir(char *errbuf, size_t errlen)
         DelayThread(100000);
     }
 
-    set_err(errbuf, errlen, "coredir: timed out waiting for mass0: mount");
+    set_err(errbuf, errlen, "timed out waiting for %s mount", mount);
     return -1;
 }
 
@@ -452,7 +462,7 @@ int retroplore_coredir_init(const retroplore_opts_t *opts, char *errbuf, size_t 
     case COREDIR_DEV_HOST:
         return 0;
     case COREDIR_DEV_MASS:
-        return init_usb_for_coredir(errbuf, errlen);
+        return init_mass_for_binary_dir(opts->coredir, errbuf, errlen);
     case COREDIR_DEV_PFS:
         return init_pfs_for_coredir(opts->coredir, errbuf, errlen);
     case COREDIR_DEV_SMB:
@@ -462,6 +472,22 @@ int retroplore_coredir_init(const retroplore_opts_t *opts, char *errbuf, size_t 
         return init_mc_for_coredir(errbuf, errlen);
     default:
         set_err(errbuf, errlen, "coredir: unsupported device path '%s'", opts->coredir);
+        return -1;
+    }
+}
+
+int retroplore_moddir_init(const char *path, char *errbuf, size_t errlen)
+{
+    switch (classify_coredir(path)) {
+    case COREDIR_DEV_HOST:
+        return 0;
+    case COREDIR_DEV_MASS:
+        return init_mass_for_binary_dir(path, errbuf, errlen);
+    case COREDIR_DEV_MC0:
+    case COREDIR_DEV_MC1:
+        return init_mc_for_coredir(errbuf, errlen);
+    default:
+        set_err(errbuf, errlen, "-moddir= must use host:, mass: (or mass0: through mass9:), mc0:, or mc1:");
         return -1;
     }
 }
@@ -510,15 +536,11 @@ static int format_coredir_file_path(
     }
 
     if (dev == COREDIR_DEV_MASS) {
-        const char *p = coredir;
+        int slot = mass_slot(coredir);
+        const char *p = strchr(coredir, ':') + 1;
         char rel[256];
         size_t rlen;
         int n;
-
-        if (ascii_strncasecmp(p, "mass0:", 6) == 0)
-            p += 6;
-        else if (ascii_strncasecmp(p, "mass:", 5) == 0)
-            p += 5;
 
         while (*p == '/' || *p == '\\')
             p++;
@@ -533,9 +555,9 @@ static int format_coredir_file_path(
             rel[--rlen] = '\0';
 
         if (rel[0] == '\0')
-            n = snprintf(out, cap, "mass0:/%s", filename);
+            n = snprintf(out, cap, "mass%d:/%s", slot, filename);
         else
-            n = snprintf(out, cap, "mass0:/%s/%s", rel, filename);
+            n = snprintf(out, cap, "mass%d:/%s/%s", slot, rel, filename);
         return (n < 0 || (size_t)n >= cap) ? -1 : 0;
     }
 

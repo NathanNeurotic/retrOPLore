@@ -27,7 +27,7 @@
 
 | Project | Source | License | Role |
 | --- | --- | --- | --- |
-| [PS2SDK / ps2dev](https://github.com/ps2dev/ps2sdk) | `ps2build` SDK packages | AFL-2.0 (core) / component licenses | Bootstrap IRXs (`iomanx`, `filexio`, `bdm`, `bdmfs_fatfs`, `usbd`, `usbmass_bd`, `ps2dev9`, `ps2atad`, `ps2hdd`, `ps2fs`, `netman`, `smap`, `ps2ip-nm`, `ps2ips-iop`, `smbman`, `poweroff`) and EE libraries |
+| [PS2SDK / ps2dev](https://github.com/ps2dev/ps2sdk) | `ps2build` SDK packages | AFL-2.0 (core) / component licenses | Bootstrap IRXs (`iomanx`, `filexio`, `bdm`, `bdmfs_fatfs`, `usbd`, `usbmass_bd`, `ps2dev9`, `ps2atad`, `ps2hdd`, `ps2fs`, `netman`, `smap`, `ps2ip-nm`, `ps2ips-iop`, `smbman`, `poweroff`), EE libraries, and the external MX4SIO transport `mx4sio_bd_mini.irx`. Its license ships as `modules/PS2SDK-LICENSE.txt`. |
 | [PS2BUILD](https://git.techwritescode.dev/ps2/ps2build) | [techwritescode](https://github.com/techwritescode) and contributors | AFL-2.0 / world package licenses | `ps2.yaml` build system, GCC cross-toolchain, and `ps2pack` ELF packer |
 | [Neutrino](https://github.com/ps2max32/neutrino) | [Rick Gaiser](https://github.com/rickgaiser) and contributors | AFL-3.0 | Inspiration for the headless CLI flag interface (`-bsd=`, `-dvd=`, `-elf=`, `-gc=`, `-mc0=`, `-mc1=`, `-logo`, `-dbc`, `-exit=`); no Neutrino source code is linked into `retrOPLore` |
 | [Launchstation](https://github.com/NathanNeurotic/Launchstation) & [RiptOPL](https://github.com/NathanNeurotic/RiptOPL) | [NathanNeurotic](https://github.com/NathanNeurotic) | Reference only | Documentation theme, static site generator pattern, and badge conventions |
