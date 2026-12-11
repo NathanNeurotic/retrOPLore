@@ -8,7 +8,7 @@ Extract the [USB test kit](https://github.com/NathanNeurotic/retrOPLore/releases
 
 ## Passing arguments
 
-Pass the loader path as `argv[0]`. Pass each switch in its own string, including any spaces in its value. On the normal PS2SDK ExecPS2 path, fit the entire vector into 16 entries and 256 bytes of NUL-terminated string data, including the executable path. Report a capacity error instead of truncating or dropping a setting. Validate the selected backend before shutting down frontend services.
+Pass the loader path as `argv[0]`. Pass each switch in its own string, including any spaces in its value. Keep at most 15 strings and 256 bytes of NUL-terminated string data, including the executable path. A frontend that uses an intermediate ELF loader must also count the child loader's arguments against its own ExecPS2 budget. Report a capacity error instead of truncating or dropping a setting. Validate the selected backend before shutting down frontend services.
 
 ```text
 argv[0] = mass0:/RETROPLORE/retrOPLore.elf

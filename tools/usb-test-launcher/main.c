@@ -21,7 +21,7 @@ extern unsigned int size_iomanx_irx, size_filexio_irx, size_usbd_irx, size_bdm_i
 
 static char loader_path[] = USB_DIR "retrOPLore.elf";
 static char config[1025];
-static char *args[MAX_ARGS + 1] = {loader_path};
+static char *args[MAX_ARGS] = {loader_path};
 
 static const char *mount_usb(void)
 {
@@ -115,7 +115,8 @@ static const char *read_args(int *argc)
         if (*line != '-')
             return "Put one retrOPLore switch on each line of ARGS.TXT";
         bytes += (size_t)(end - line) + 1;
-        if (count == MAX_ARGS || bytes > MAX_ARGLEN)
+        /* Keep the last slot free. ExecPS2 copies at most 15 strings. */
+        if (count == MAX_ARGS - 1 || bytes > MAX_ARGLEN)
             return "ARGS.TXT exceeds the PS2 ExecPS2 argument limit";
         args[count++] = line;
     }
