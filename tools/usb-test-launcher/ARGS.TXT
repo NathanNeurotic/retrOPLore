@@ -1,0 +1,5 @@
+# A launch argument on each line. The default loads the bundled test ISO.
+-bsd=usb
+-dvd=mass0:/CD/RETROTEST.ISO
+-core=093plus
+-dbc

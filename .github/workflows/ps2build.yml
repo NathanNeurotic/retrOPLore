@@ -130,13 +130,25 @@ jobs:
           mv "${package_dir}/retrOPLore.zip" dist/
           sha256sum dist/retrOPLore.zip
 
-      - name: Upload retrOPLore build and download ZIP
+      - name: Build and package the USB test kit
+        run: |
+          set -euo pipefail
+          ps2build build -c tools/usb-test-launcher/ps2.yaml -o build-gcc/usb-test-launcher --toolchain gcc
+          python3 -m pip install --target "${RUNNER_TEMP}/retroplore-python" pycdlib==1.23.0
+          PYTHONPATH="${RUNNER_TEMP}/retroplore-python" python3 tools/usb-test-launcher/package.py
+          unzip -tq dist/retrOPLore-usb-test.zip
+          unzip -p dist/retrOPLore-usb-test.zip RETROPLORE/retrOPLore.elf | cmp dist/retrOPLore.elf -
+          unzip -p dist/retrOPLore-usb-test.zip RETROPLORE/RETROTEST.elf | cmp build-gcc/usb-test-launcher/bin/RETROTEST.elf -
+          sha256sum dist/retrOPLore-usb-test.zip
+
+      - name: Upload retrOPLore build and both download ZIPs
         uses: actions/upload-artifact@v4
         with:
           name: retrOPLore-gcc
           path: |
             dist/retrOPLore.elf
             dist/retrOPLore.zip
+            dist/retrOPLore-usb-test.zip
             LICENSE
             CREDITS
           if-no-files-found: error
@@ -169,27 +181,34 @@ jobs:
 
           tag=rolling
           title="retrOPLore Rolling (${GITHUB_SHA:0:7})"
-          archive=dist/retrOPLore.zip
+          archives=(dist/retrOPLore.zip dist/retrOPLore-usb-test.zip)
           notes="${RUNNER_TEMP}/retroplore-release-notes.md"
-          unzip -tq "${archive}"
+          for archive in "${archives[@]}"; do
+            unzip -tq "${archive}"
+          done
           {
             printf 'Extract `retrOPLore.zip` and point your PS2 launcher at `retrOPLore.elf`. Open `docs/index.html` for the offline guide.\n\n'
+            printf 'For a USB smoke test, extract `retrOPLore-usb-test.zip` to a FAT32 drive and run `mass:/RETROPLORE/RETROTEST.elf`. The kit includes a homebrew ISO, editable examples, and the argument reference.\n\n'
             printf 'Built from `%s`. [Build and host test results](%s/%s/actions/runs/%s).\n\n' \
               "${GITHUB_SHA}" "${GITHUB_SERVER_URL}" "${GITHUB_REPOSITORY}" "${GITHUB_RUN_ID}"
-            printf 'ZIP SHA-256 `%s`\n\n' "$(sha256sum "${archive}" | cut -d ' ' -f 1)"
+            for archive in "${archives[@]}"; do
+              printf '`%s` SHA-256 `%s`\n\n' "${archive##*/}" "$(sha256sum "${archive}" | cut -d ' ' -f 1)"
+            done
             printf 'Physical PlayStation 2 validation is pending.\n'
           } > "${notes}"
 
           if gh release view "${tag}" >/dev/null 2>&1; then
-            gh release upload "${tag}" "${archive}" --clobber
+            gh release upload "${tag}" "${archives[@]}" --clobber
           else
-            gh release create "${tag}" "${archive}" --target "${GITHUB_SHA}" \
+            gh release create "${tag}" "${archives[@]}" --target "${GITHUB_SHA}" \
               --title "${title}" --notes-file "${notes}" --latest
           fi
 
           published="$(mktemp -d "${RUNNER_TEMP}/retroplore-published.XXXXXX")"
-          gh release download "${tag}" --pattern retrOPLore.zip --dir "${published}"
-          cmp "${archive}" "${published}/retrOPLore.zip"
+          gh release download "${tag}" --pattern retrOPLore.zip --pattern retrOPLore-usb-test.zip --dir "${published}"
+          for archive in "${archives[@]}"; do
+            cmp "${archive}" "${published}/${archive##*/}"
+          done
 
           # Updating an existing release alone does not move its Git tag.
           gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${tag}" \

@@ -2,6 +2,8 @@
 
 `retrOPLore.elf` uses a Neutrino-compatible command-line interface (`loader/src/cli.c`) paired with extensions for selecting between the embedded OPL `0.9.3` and `0.9.3+` cores, passing pre-resolved LBAs, configuring SMBv1 static networking, enabling GSM, and overriding core binaries via `-coredir=`.
 
+See [frontend setup and argument passing](FRONTENDS.md) for tested USB setup, example arguments, and how to map a game library to the supported backends.
+
 ## Quick Flag Summary
 
 | Flag | Default | Description |

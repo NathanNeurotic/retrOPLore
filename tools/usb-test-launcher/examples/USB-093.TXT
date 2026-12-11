@@ -1,0 +1,5 @@
+# Boot the bundled homebrew probe with the original 0.9.3 core.
+-bsd=usb
+-dvd=mass0:/CD/RETROTEST.ISO
+-core=093
+-dbc
