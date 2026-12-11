@@ -1,0 +1,6 @@
+# Keep the test launcher and ARGS.TXT on USB. Change the APA partition name.
+-bsd=ata
+-dvd=hdl:PP.HDL.GAME
+-core=093plus
+# Optional: use an existing VMC in a mounted PFS partition.
+# -mc0=hdd0:+OPL:pfs:/VMC/GAME_0.bin

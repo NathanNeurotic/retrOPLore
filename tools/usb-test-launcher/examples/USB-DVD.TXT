@@ -1,0 +1,6 @@
+# Use a contiguous image in DVD/ on the same USB drive. Replace GAME.ISO.
+-bsd=usb
+-dvd=mass0:/DVD/GAME.ISO
+-core=093plus
+# Optional: one or more OPL compatibility-mode digits.
+# -gc=17

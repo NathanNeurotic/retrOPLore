@@ -1,0 +1,19 @@
+project: retroplore-usb-test
+
+targets:
+  - name: RETROTEST
+    type: ee
+    sources: [main.c]
+    headers: [debug, filexio, kernel, patches, startup]
+    libs: [debug, filexio, patches, kernel, gcc]
+    opt: -Os
+    cflags: [-Wall, -Wextra, -Werror, -ffunction-sections, -fdata-sections]
+    ldflags: ["-Wl,--gc-sections"]
+    embed_irx: [iomanx, filexio, usbd, bdm, usbmass_bd, bdmfs_fatfs]
+
+  - name: iso_probe
+    type: ee
+    sources: [probe.c]
+    headers: [debug, kernel]
+    libs: [debug, kernel, gcc]
+    opt: -Os

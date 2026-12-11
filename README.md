@@ -63,6 +63,8 @@ Extract the rolling `retrOPLore.zip` and copy `retrOPLore.elf` to a device your 
 
 Invoke `retrOPLore.elf` from a launcher or script using Neutrino-style CLI flags.
 
+For a console smoke test, use the separate [USB test kit](https://github.com/NathanNeurotic/retrOPLore/releases/download/rolling/retrOPLore-usb-test.zip). It includes a launcher, a homebrew ISO, and editable examples. See the [frontend handoff guide](docs/FRONTENDS.md) and the [complete argument reference](docs/CLI.md) for integration.
+
 ### USB ISO (FAT32 or exFAT)
 
 Bootstrap drivers (`usbd`, `bdm`, `usbmass_bd`, `bdmfs_fatfs`) resolve contiguous single-extent LBAs and probe `SYSTEM.CNF` / DVD9 Layer 1 metadata, then wipe low EE RAM and reset the IOP into the zero-BDM `usb_cdvdman` driver:

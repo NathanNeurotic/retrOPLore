@@ -1,0 +1,10 @@
+# Keep the launcher files on USB. Fill in your local share and PS2 addresses.
+-bsd=smb
+-dvd=/DVD/GAME.ISO
+-core=093plus
+-smb-ip=192.168.1.10
+-smb-share=PS2SMB
+-smb-user=guest
+-ip=192.168.1.50
+-nm=255.255.255.0
+-gw=192.168.1.1

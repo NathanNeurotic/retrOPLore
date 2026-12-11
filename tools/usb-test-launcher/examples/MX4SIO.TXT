@@ -1,0 +1,7 @@
+# Keep RETROTEST.elf, ARGS.TXT, and the modules directory on the USB drive.
+# Copy CD/RETROTEST.ISO from the archive to the same path on the MX4SIO card.
+-bsd=mx4sio
+-dvd=mx4sio:/CD/RETROTEST.ISO
+-moddir=mass:/RETROPLORE/modules
+-core=093plus
+-dbc
