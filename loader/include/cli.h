@@ -13,7 +13,8 @@ typedef enum {
     BSD_NONE = 0,
     BSD_USB,
     BSD_ATA,
-    BSD_SMB
+    BSD_SMB,
+    BSD_MX4SIO
 } retroplore_bsd_t;
 
 /* ATA DMA modes matching PS2 libhdd */
@@ -69,6 +70,7 @@ typedef struct {
     int dbc;
     char exit_path[32];
     char coredir[256];
+    char moddir[256];
     uint32_t lbas[RETROPLORE_MAX_LBAS];
     int lba_count;
     int lba48;
@@ -98,6 +100,9 @@ typedef struct {
 } retroplore_opts_t;
 
 int retroplore_parse_cli(int argc, char **argv, retroplore_opts_t *out, char *errbuf, size_t errlen);
+
+/* Return the path relative to the MX4SIO volume and an explicit mass slot, or -1 for auto selection. */
+const char *retroplore_mx4sio_path(const char *dvd, int *slot);
 
 int retroplore_parse_smb_dvd_path(
     const char *dvd,

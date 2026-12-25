@@ -23,7 +23,7 @@ Built with [PS2BUILD](https://git.techwritescode.dev/ps2) (`GCC`)
 [![Open Issues](https://img.shields.io/github/issues/NathanNeurotic/retrOPLore?style=flat&labelColor=navy&color=skyblue&logo=github&label=Open%20Issues)](https://github.com/NathanNeurotic/retrOPLore/issues)
 [![Stars](https://img.shields.io/github/stars/NathanNeurotic/retrOPLore?style=flat&labelColor=navy&color=skyblue&logo=github&label=Stars)](https://github.com/NathanNeurotic/retrOPLore/stargazers)
 
-![Backends](https://img.shields.io/badge/Backends-USB%20%C2%B7%20ATA%20%C2%B7%20SMB-2ea043?style=flat&labelColor=0b3d18)
+![Backends](https://img.shields.io/badge/Backends-USB%20%C2%B7%20ATA%20%C2%B7%20SMB%20%C2%B7%20MX4SIO-2ea043?style=flat&labelColor=0b3d18)
 ![Cores](https://img.shields.io/badge/Cores-OPL%200.9.3%2B%20%C2%B7%20OPL%200.9.3-2ea043?style=flat&labelColor=0b3d18)
 ![VMC](https://img.shields.io/badge/VMC-mcemu%20%C2%B7%20FAT32%20%C2%B7%20exFAT%20%C2%B7%20APA-2ea043?style=flat&labelColor=0b3d18)
 
@@ -34,7 +34,7 @@ Built with [PS2BUILD](https://git.techwritescode.dev/ps2) (`GCC`)
 [![Changelog](https://img.shields.io/badge/Changelog-Rolling-skyblue?style=flat&labelColor=navy)](CHANGELOG.md)
 
 > [!WARNING]
-> **Pending Hardware Validation:** `retrOPLore.elf` builds cleanly with `ps2build` GCC and passes all 31 host unit tests (4 C99 suites under both `gcc` and `clang -pedantic -std=c99`). Physical PlayStation 2 console validation has not run yet.
+> **Pending Hardware Validation:** `retrOPLore.elf` builds with `ps2build` GCC and passes the host unit tests (4 C99 suites under both `gcc` and `clang -pedantic -std=c99`). Physical PlayStation 2 console validation has not run yet.
 
 [Documentation](https://nathanneurotic.github.io/retrOPLore/) · [CLI Reference](docs/CLI.md) · [Cores Guide](docs/CORES.md) · [Changelog](CHANGELOG.md) · [Credits](docs/THIRD_PARTY_CREDITS.md) · [Report an issue](https://github.com/NathanNeurotic/retrOPLore/issues)
 
@@ -48,18 +48,18 @@ Built with [PS2BUILD](https://git.techwritescode.dev/ps2) (`GCC`)
 
 ## Overview
 
-`retrOPLore` packages two legacy Open PS2 Loader in-game cores into a single drop-in ELF (`retrOPLore.elf`, `390,848` bytes packed with `ps2pack`):
+`retrOPLore` packages two legacy Open PS2 Loader in-game cores into a single drop-in ELF (`retrOPLore.elf`):
 
 - **`093plus` (default):** Final pre-newlib Official OPL `0.9.3+` ([`3dca735ec`](https://github.com/ps2homebrew/Open-PS2-Loader/tree/3dca735ec), May 2020) with `resetspu.irx`, 4 per-game IOP patch IRXs, 83 EE game patch entries, `initLoadExecPS2` / `initInitializeUserMemory` kernel hooks, and pre-BDM monolithic `cdvdman` drivers.
 - **`093`:** Official OPL `0.9.3` ([`d3cf63262`](https://github.com/ps2homebrew/Open-PS2-Loader/tree/d3cf63262), Oct 2015) with inline SPU reset, 52 EE game patch entries, Mode 8 (`Hide DEV9`), and original `0.9.3` IOP reset/module behavior.
 
 Modern OPL (`v1.1.0+` and [RiptOPL](https://github.com/NathanNeurotic/RiptOPL)) moved `ee_core` down to `0x00084000`, replaced the zero-BDM monolithic USB driver (`mass_driver.c`) with the BDM stack, and dropped Mode 7 high module storage (`0x01C00000`). Keeping `0.9.3` and pre-newlib `0.9.3+` in one headless Neutrino-style external ELF lets frontends such as RiptOPL, Launchstation, NHDDL, and wLaunchELF launch legacy-sensitive titles without bloating their own binaries.
 
-Both `eecore_093` and `eecore_093plus` link at `0x00088000` with `VMC + GSM + CHEAT` compiled in (`IGS` and `PADEMU` omitted). `eecore_093` ends at `_end_bss = 0x000959fc` (`5,636` bytes / `0x1604` stack headroom) and `eecore_093plus` ends at `_end_bss = 0x0009597c` (`5,764` bytes / `0x1684` stack headroom), both above the linker `ASSERT(_stack_size >= 0xC00)` floor below `0x00097000`. The bootstrap loader links at `0x01000000` (`_end = 0x0113b68c`, `ASSERT(_end < 0x01C00000)`) so Mode 7 module storage at `0x01C00000` never collides with the running loader.
+Both `eecore_093` and `eecore_093plus` link at `0x00088000` with `VMC + GSM + CHEAT` compiled in (`IGS` and `PADEMU` omitted). The linker enforces at least `0xC00` bytes of stack headroom below `0x00097000`. The bootstrap loader links at `0x01000000` and asserts `_end < 0x01C00000` to leave space for Mode 7 module storage.
 
 ## Quick Start
 
-Extract the rolling `retrOPLore.zip` and copy `retrOPLore.elf` to a device your PS2 launcher can read. The ELF contains both cores and their runtime modules. The archive also includes `docs/index.html`, the license, and credits. [Download retrOPLore.zip](https://github.com/NathanNeurotic/retrOPLore/releases/download/rolling/retrOPLore.zip)
+Extract the rolling `retrOPLore.zip` and copy `retrOPLore.elf` to a device your PS2 launcher can read. The ELF contains both cores. The archive also includes the external MX4SIO driver, `docs/index.html`, license files, and credits. [Download retrOPLore.zip](https://github.com/NathanNeurotic/retrOPLore/releases/download/rolling/retrOPLore.zip)
 
 Invoke `retrOPLore.elf` from a launcher or script using Neutrino-style CLI flags.
 
@@ -84,6 +84,16 @@ USBExtreme split parts (`ul.<CRC>.<GameID>.00` .. `.09`, up to 10 parts):
 ```sh
 retrOPLore.elf -bsd=usb -ul -dvd=mass:/ul.AABBCCDD.SLUS_200.62
 ```
+
+### MX4SIO ISO (experimental)
+
+Put a contiguous ISO on the MX4SIO card. Keep the release's `modules/` directory on a device the loader can already read, such as a USB drive, a physical memory card, or an active PS2Link `host:` device.
+
+```sh
+retrOPLore.elf -core=093plus -bsd=mx4sio -dvd=mx4sio:/DVD/SLUS_200.62.ISO -moddir=mass:/retrOPLore/modules
+```
+
+Use `-core=093` to select the other bundled core. Use a physical memory card for saves. This path requires a plain ISO in one contiguous extent and still needs a console test.
 
 ### Internal APA / HDL HDD
 
@@ -140,7 +150,7 @@ Files inside the override directory use flat upstream names (`ee_core.elf`, `usb
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-This invokes `ps2build build -c ps2.yaml -o build-gcc --toolchain gcc`, compiles all 35 legacy core targets plus the bootstrap loader, and writes the packed ELF to `dist\retrOPLore.elf` (`build-gcc\bin\retroplore-packed.elf`).
+This invokes `ps2build build -c ps2.yaml -o build-gcc --toolchain gcc`, compiles both legacy cores and the bootstrap loader, writes `dist/retrOPLore.elf`, and stages the external MX4SIO driver and its license in `dist/modules/`.
 
 ### Host Unit Tests
 
@@ -150,7 +160,7 @@ Host tests require `gcc` or `clang` on `PATH` and run without the PS2 SDK:
 powershell -ExecutionPolicy Bypass -File tests/run_host_tests.ps1
 ```
 
-All 4 suites (`test_cli` 10/10, `test_iso_meta` 5/5, `test_patch_and_argv` 8/8, `test_vmc_and_gsm` 8/8) compile under `-Wall -Wextra -Werror -std=c99` and pass cleanly under both `gcc` and `clang -pedantic -std=c99`.
+All 4 suites (`test_cli` 11/11, `test_iso_meta` 5/5, `test_patch_and_argv` 8/8, `test_vmc_and_gsm` 8/8) compile under `-Wall -Wextra -Werror -std=c99` and pass cleanly under both `gcc` and `clang -pedantic -std=c99`.
 
 ### Offline Documentation Site
 
@@ -162,7 +172,7 @@ python docs-site/build.py
 
 ## Known Limitations
 
-- **Pending PS2 hardware validation:** Build, linker assertions, and all 31 host unit tests pass; on-console testing is still required.
+- **Pending PS2 hardware validation:** The build, linker assertions, and host unit tests pass. On-console validation is pending.
 - **USB 32-bit LBA limit:** Legacy `usb_cdvdman` stores 32-bit sector LBAs (`u32 LBAs[10]`). Fragmented ISOs, files with LBAs above `0xFFFFFFFF` (> 2 TB), and `-ul` images exceeding 10 parts fail fast with a nonzero exit code.
 - **No DHCP in v1:** `-bsd=smb` requires explicit static `-ip=`, `-nm=`, and `-gw=`.
 - **OPL SMB folder layout:** `device-smb.c` is unmodified and expects `CD/<file>` or `DVD/<file>` (with optional `-smb-prefix=`) or `-ul` root naming.

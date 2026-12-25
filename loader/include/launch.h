@@ -2,6 +2,7 @@
 #define RETROPLORE_LAUNCH_H
 
 #include "cli.h"
+#include "external_driver.h"
 
 #include <stddef.h>
 
@@ -16,6 +17,7 @@ int retroplore_launch_093(
     size_t settings_size,
     const void *mcemu_irx,
     unsigned int mcemu_size,
+    const retroplore_external_driver_t *driver,
     char *errbuf,
     size_t errlen);
 
@@ -30,6 +32,7 @@ int retroplore_launch_093plus(
     size_t settings_size,
     const void *mcemu_irx,
     unsigned int mcemu_size,
+    const retroplore_external_driver_t *driver,
     char *errbuf,
     size_t errlen);
 

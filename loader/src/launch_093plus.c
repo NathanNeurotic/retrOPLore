@@ -36,6 +36,8 @@ extern unsigned char eecore_093plus_irx[];
 extern unsigned int size_eecore_093plus_irx;
 extern unsigned char usb_cdvdman_093plus_irx[];
 extern unsigned int size_usb_cdvdman_093plus_irx;
+extern unsigned char bdm_cdvdman_093plus_irx[];
+extern unsigned int size_bdm_cdvdman_093plus_irx;
 extern unsigned char hdd_cdvdman_093plus_irx[];
 extern unsigned int size_hdd_cdvdman_093plus_irx;
 extern unsigned char hdd_hdpro_cdvdman_093plus_irx[];
@@ -208,6 +210,7 @@ int retroplore_launch_093plus(
     size_t settings_size,
     const void *mcemu_irx,
     unsigned int mcemu_size,
+    const retroplore_external_driver_t *driver,
     char *errbuf,
     size_t errlen)
 {
@@ -281,6 +284,17 @@ int retroplore_launch_093plus(
         mcemu_name = "hdd_mcemu.irx";
         mcemu_fb = hdd_mcemu_093plus_irx;
         mcemu_fb_sz = size_hdd_mcemu_093plus_irx;
+    } else if (opts->bsd == BSD_MX4SIO) {
+        if (!driver || !driver->data || driver->size == 0u) {
+            launch_set_err(errbuf, errlen, "no staged MX4SIO IRX for launch_093plus");
+            return -1;
+        }
+        cdvdman_name = "bdm_cdvdman.irx";
+        cdvdman_fb = bdm_cdvdman_093plus_irx;
+        cdvdman_fb_sz = size_bdm_cdvdman_093plus_irx;
+        mcemu_name = NULL;
+        mcemu_fb = NULL;
+        mcemu_fb_sz = 0;
     } else if (opts->bsd == BSD_SMB) {
         cdvdman_name = "smb_cdvdman.irx";
         cdvdman_fb = smb_cdvdman_093plus_irx;
@@ -331,6 +345,9 @@ int retroplore_launch_093plus(
             goto fail;
         entries[modcount].info = usbd.size | RP_SET_OPL_MOD_ID(MOD093P_ID_USBD);
         entries[modcount++].ptr = usbd.ptr;
+    } else if (opts->bsd == BSD_MX4SIO) {
+        entries[modcount].info = driver->size | RP_SET_OPL_MOD_ID(RETROPLORE_MODULE_ID_BDM_TRANSPORT);
+        entries[modcount++].ptr = driver->data;
     } else if (opts->bsd == BSD_SMB) {
         if (rp_resolve_blob(opts->coredir, "smap_ingame.irx", smap_ingame_093plus_irx, size_smap_ingame_093plus_irx, &smap, errbuf, errlen) != 0 ||
             rp_resolve_blob(opts->coredir, "SMSTCPIP.irx", smstcpip_093plus_irx, size_smstcpip_093plus_irx, &smstcpip, errbuf, errlen) != 0 ||
@@ -353,7 +370,7 @@ int retroplore_launch_093plus(
         entries[modcount++].ptr = iop_patch.ptr;
     }
 
-    if (!mcemu_irx || mcemu_size == 0u) {
+    if (mcemu_name && (!mcemu_irx || mcemu_size == 0u)) {
         if (rp_resolve_mcemu_blob(opts, mcemu_name, mcemu_fb, mcemu_fb_sz, &mcemu_blob, errbuf, errlen) != 0)
             goto fail;
     }

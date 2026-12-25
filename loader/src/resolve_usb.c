@@ -1,6 +1,7 @@
 #define NEWLIB_PORT_AWARE
 
 #include "resolvers.h"
+#include "coredir.h"
 #include "iso_meta.h"
 #include "patch_settings.h"
 
@@ -184,9 +185,10 @@ static uint8_t infer_media_from_path(const char *path)
     return RETROPLORE_MEDIA_UNSET;
 }
 
-static int check_usb_file_extent(
+static int check_block_file_extent(
     int fd,
     const char *path,
+    uint64_t required_sectors,
     uint32_t *out_lba,
     char *errbuf,
     size_t errlen)
@@ -197,20 +199,24 @@ static int check_usb_file_extent(
 
     if (fileXioIoctl2(fd, USBMASS_IOCTL_GET_LBA, NULL, 0, &start_lba, sizeof(start_lba)) < 0 ||
         start_lba == (u64)-1) {
-        set_err(errbuf, errlen, "failed to query USB LBA for '%s'", path);
+        set_err(errbuf, errlen, "failed to query LBA for '%s'", path);
         return -1;
     }
 
     memset(extents, 0xFF, sizeof(extents));
     frags = fileXioIoctl2(fd, USBMASS_IOCTL_GET_FRAGLIST, NULL, 0, extents, sizeof(extents));
     if (frags != 1 || extents[0].sector != start_lba || extents[0].count == 0u) {
-        set_err(errbuf, errlen, "USB image '%s' is fragmented (extents=%d)", path, frags);
+        set_err(errbuf, errlen, "image '%s' is fragmented (extents=%d)", path, frags);
         return -1;
     }
 
     if (start_lba > 0xFFFFFFFFULL ||
         (start_lba + (u64)extents[0].count - 1ULL) > 0xFFFFFFFFULL) {
-        set_err(errbuf, errlen, "USB image '%s' exceeds 32-bit LBA limit (>2 TB)", path);
+        set_err(errbuf, errlen, "image '%s' exceeds 32-bit LBA limit (>2 TB)", path);
+        return -1;
+    }
+    if (extents[0].count < required_sectors) {
+        set_err(errbuf, errlen, "extent for '%s' is shorter than the ISO", path);
         return -1;
     }
 
@@ -332,7 +338,7 @@ int retroplore_resolve_usb(
         rctx.num_parts = 1;
         num_parts = 1;
 
-        if (check_usb_file_extent(fd, base_path, &lbas[0], errbuf, errlen) != 0) {
+        if (check_block_file_extent(fd, base_path, 0, &lbas[0], errbuf, errlen) != 0) {
             close_usb_fds(&rctx);
             return -1;
         }
@@ -368,7 +374,7 @@ int retroplore_resolve_usb(
             num_parts++;
             rctx.num_parts = num_parts;
 
-            if (check_usb_file_extent(fd, part_path, &lbas[i], errbuf, errlen) != 0) {
+            if (check_block_file_extent(fd, part_path, 0, &lbas[i], errbuf, errlen) != 0) {
                 close_usb_fds(&rctx);
                 return -1;
             }
@@ -442,4 +448,176 @@ int retroplore_resolve_usb(
         usb->LBAs[i] = lbas[i];
 
     return 0;
+}
+
+static int stage_mx4sio_driver(
+    const char *moddir,
+    retroplore_external_driver_t *driver,
+    char *errbuf,
+    size_t errlen)
+{
+    const uint8_t *header;
+    int owned;
+
+    if (retroplore_moddir_init(moddir, errbuf, errlen) != 0)
+        return -1;
+    if (retroplore_coredir_resolve_blob(moddir, RETROPLORE_MX4SIO_MODULE, NULL, 0,
+                                      &driver->data, &driver->size, &owned) != 0 || !driver->data) {
+        set_err(errbuf, errlen, "cannot read %s from -moddir=%s", RETROPLORE_MX4SIO_MODULE, moddir);
+        return -1;
+    }
+
+    header = driver->data;
+    if (driver->size < 52u || memcmp(header, "\177ELF\1\1\1", 7) != 0 ||
+        (header[16] != 0x80 && header[16] != 0x81) || header[17] != 0xff ||
+        header[18] != 8 || header[19] != 0) {
+        set_err(errbuf, errlen, "%s is not a little-endian MIPS IOP module", RETROPLORE_MX4SIO_MODULE);
+        return -1;
+    }
+    return 0;
+}
+
+static int open_mx4sio_iso(
+    const char *relative,
+    int requested_slot,
+    char *path,
+    size_t path_cap,
+    uint32_t *device_id,
+    char *errbuf,
+    size_t errlen)
+{
+    int first_slot = requested_slot < 0 ? 0 : requested_slot;
+    int last_slot = requested_slot < 0 ? 9 : requested_slot;
+    int attempt;
+    int saw_card = 0;
+
+    for (attempt = 0; attempt < 50; attempt++) {
+        int slot;
+
+        for (slot = first_slot; slot <= last_slot; slot++) {
+            char mount[] = "mass0:/";
+            char name[16] = {0};
+            u32 sector_size = 0;
+            int raw_device_id = -1;
+            int dir;
+            int fd;
+            int n;
+            size_t i;
+
+            mount[4] = '0' + slot;
+            dir = fileXioDopen(mount);
+            if (dir < 0)
+                continue;
+
+            n = fileXioIoctl2(dir, USBMASS_IOCTL_GET_DRIVERNAME, NULL, 0, name, sizeof(name) - 1);
+            if (n >= 0 && strcmp(name, RETROPLORE_MX4SIO_DRIVER) == 0) {
+                saw_card = 1;
+                n = fileXioIoctl2(dir, USBMASS_IOCTL_GET_DEVICE_NUMBER, NULL, 0,
+                                  &raw_device_id, sizeof(raw_device_id));
+            }
+            fileXioDclose(dir);
+            if (n < 0 || raw_device_id < 0)
+                continue;
+
+            if (fileXioDevctl(mount, USBMASS_DEVCTL_GET_SECTOR_SIZE, NULL, 0,
+                              &sector_size, sizeof(sector_size)) < 0 || sector_size != RETROPLORE_BDM_SECTOR_SIZE) {
+                set_err(errbuf, errlen, "MX4SIO volume %s does not report 512-byte sectors", mount);
+                return -1;
+            }
+            n = snprintf(path, path_cap, "%s%s", mount, relative);
+            if (n < 0 || (size_t)n >= path_cap) {
+                set_err(errbuf, errlen, "MX4SIO ISO path is too long");
+                return -1;
+            }
+            for (i = strlen(mount); path[i] != '\0'; i++) {
+                if (path[i] == '\\')
+                    path[i] = '/';
+            }
+            fd = fileXioOpen(path, FIO_O_RDONLY);
+            if (fd >= 0) {
+                *device_id = (uint32_t)raw_device_id;
+                return fd;
+            }
+        }
+        DelayThread(100000);
+    }
+
+    if (saw_card)
+        set_err(errbuf, errlen, "could not open '%s' on an MX4SIO volume", relative);
+    else
+        set_err(errbuf, errlen, "timed out waiting for an MX4SIO volume at the requested path");
+    return -1;
+}
+
+int retroplore_resolve_mx4sio(
+    retroplore_opts_t *opts,
+    struct cdvdman_settings_bdm *settings,
+    retroplore_external_driver_t *driver,
+    char *errbuf,
+    size_t errlen)
+{
+    char path[280];
+    char probed_elf[64] = {0};
+    uint8_t probed_media = RETROPLORE_MEDIA_UNSET;
+    uint32_t probed_layer1 = 0;
+    usb_reader_ctx_t reader = {{0}, 1, 0};
+    int slot;
+    const char *relative = retroplore_mx4sio_path(opts->dvd, &slot);
+    s64 size;
+    int fd;
+    int result = -1;
+
+    if (!relative) {
+        set_err(errbuf, errlen, "invalid MX4SIO ISO path");
+        return -1;
+    }
+    if (stage_mx4sio_driver(opts->moddir, driver, errbuf, errlen) != 0)
+        return -1;
+    if (ensure_irx_buf("bdm", "bdm", bdm_irx, size_bdm_irx, errbuf, errlen) != 0 ||
+        ensure_irx_buf("bdmfs_fatfs", "bdmff", bdmfs_fatfs_irx, size_bdmfs_fatfs_irx, errbuf, errlen) != 0 ||
+        ensure_irx_buf("mx4sio", "mx4sio", driver->data, driver->size, errbuf, errlen) != 0)
+        return -1;
+
+    fd = open_mx4sio_iso(relative, slot, path, sizeof(path), &settings->device_id, errbuf, errlen);
+    if (fd < 0)
+        return -1;
+
+    size = fileXioLseek64(fd, 0, FIO_SEEK_END);
+    if (size <= 0 || size % USB_SECTOR_SIZE != 0 || size / USB_SECTOR_SIZE > UINT32_MAX) {
+        set_err(errbuf, errlen, "MX4SIO ISO '%s' has an invalid size", path);
+        goto close;
+    }
+    if (check_block_file_extent(fd, path, size / RETROPLORE_BDM_SECTOR_SIZE,
+                                &settings->first_lba, errbuf, errlen) != 0)
+        goto close;
+
+    reader.fds[0] = fd;
+    settings->disc_sectors = (uint32_t)(size / USB_SECTOR_SIZE);
+    if (retroplore_probe_iso_meta(usb_read_sectors, &reader, settings->disc_sectors,
+                                 opts->elf[0] ? NULL : probed_elf, sizeof(probed_elf),
+                                 &probed_media, &probed_layer1, NULL) != 0) {
+        set_err(errbuf, errlen, "failed to probe ISO9660/SYSTEM.CNF metadata from '%s'", path);
+        goto close;
+    }
+    if (!opts->elf[0])
+        memcpy(opts->elf, probed_elf, sizeof(opts->elf));
+    if (opts->media == RETROPLORE_MEDIA_UNSET) {
+        uint8_t path_media = infer_media_from_path(path);
+        opts->media = path_media != RETROPLORE_MEDIA_UNSET ? path_media : probed_media;
+    }
+    if (opts->layer1 == 0)
+        opts->layer1 = probed_layer1;
+
+    settings->common.NumParts = 1;
+    settings->common.media = opts->media;
+    settings->common.flags = build_common_flags(opts);
+    settings->common.layer1_start = opts->layer1;
+    if (opts->has_discid)
+        memcpy(settings->common.DiscID, opts->discid, sizeof(settings->common.DiscID));
+    memcpy(settings->driver, RETROPLORE_MX4SIO_DRIVER, sizeof(RETROPLORE_MX4SIO_DRIVER));
+    result = 0;
+
+close:
+    fileXioClose(fd);
+    return result;
 }

@@ -26,6 +26,7 @@ NHDDL locates Neutrino and builds its arguments from the selected game. A fronte
 | --- | --- | --- |
 | USB ISO | `-bsd=usb -dvd=mass0:/DVD/GAME.ISO` | The USB device must be `mass0:` in the loader. The image must be contiguous and fit the 32-bit sector range. Use `CD/` for CD titles. |
 | USBExtreme split | `-bsd=usb -ul -dvd=mass0:/ul.CRC.GAMEID` | Each part must be contiguous. |
+| MX4SIO (experimental) | `-bsd=mx4sio -dvd=mx4sio:/DVD/GAME.ISO -moddir=mass:/RETROPLORE/modules` | Use one contiguous ISO and a physical memory card for saves. Keep the IRX on a device the bootstrap can already read. |
 | Internal APA HDL | `-bsd=ata -dvd=hdl:PP.HDL.GAME` | Pass the APA partition name. The normal lookup reads startup and media from the HDL header. |
 | SMBv1 share | `-bsd=smb -dvd=/DVD/GAME.ISO` with share and static IP switches | The launch session must support SMBv1. A frontend may browse over a different protocol, but the loader still needs working SMBv1 access to that same file. |
 

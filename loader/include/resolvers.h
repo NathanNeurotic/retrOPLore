@@ -2,6 +2,7 @@
 #define RETROPLORE_RESOLVERS_H
 
 #include "cli.h"
+#include "external_driver.h"
 
 #include <stddef.h>
 
@@ -12,6 +13,15 @@ int retroplore_resolve_usb(
     retroplore_opts_t *opts,
     void *settings_out,
     size_t settings_cap,
+    char *errbuf,
+    size_t errlen);
+
+/* Stage the external IRX and resolve a contiguous MX4SIO image into BDM settings. */
+struct cdvdman_settings_bdm;
+int retroplore_resolve_mx4sio(
+    retroplore_opts_t *opts,
+    struct cdvdman_settings_bdm *settings,
+    retroplore_external_driver_t *driver,
     char *errbuf,
     size_t errlen);
 

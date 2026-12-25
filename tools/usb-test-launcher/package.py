@@ -15,6 +15,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bin", type=Path, default=root / "build-gcc/usb-test-launcher/bin")
     parser.add_argument("--loader", type=Path, default=root / "dist/retrOPLore.elf")
+    parser.add_argument("--modules", type=Path, default=root / "dist/modules")
     parser.add_argument("--out", type=Path, default=root / "dist/retrOPLore-usb-test.zip")
     args = parser.parse_args()
 
@@ -28,6 +29,8 @@ def main():
         files[name] = (root / name).read_bytes()
     for name in ("CLI.md", "FRONTENDS.md"):
         files["docs/" + name] = (root / "docs" / name).read_bytes()
+    for name in ("mx4sio_bd_mini.irx", "PS2SDK-LICENSE.txt"):
+        files["modules/" + name] = (args.modules / name).read_bytes()
     for example in sorted((source / "examples").glob("*.TXT")):
         files["examples/" + example.name] = example.read_bytes()
 

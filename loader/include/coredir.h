@@ -13,6 +13,9 @@
  */
 int retroplore_coredir_init(const retroplore_opts_t *opts, char *errbuf, size_t errlen);
 
+/* Mount a USB or memory-card module directory, or use the active host device. */
+int retroplore_moddir_init(const char *path, char *errbuf, size_t errlen);
+
 /**
  * Tear down mounts/shares opened by retroplore_coredir_init (e.g. pfs0: unmount
  * or smb0: share logoff) before handoff. Safe to call when unused.

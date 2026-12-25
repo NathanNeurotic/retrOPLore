@@ -22,6 +22,8 @@ struct cdvdman_settings_common {
     uint8_t padding[3];
 };
 
+#include "bdm_settings.h"
+
 struct cdvdman_settings_hdd {
     struct cdvdman_settings_common common;
     uint32_t lba_start;

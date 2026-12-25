@@ -1,0 +1,8 @@
+DECLARE_EXPORT_TABLE(bdm, 1, 1)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(bdm_connect_bd)
+    DECLARE_EXPORT(bdm_disconnect_bd)
+END_EXPORT_TABLE

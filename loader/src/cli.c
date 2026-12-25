@@ -694,6 +694,30 @@ static int parse_gsm(const char *val, retroplore_opts_t *out, char *errbuf, size
     return 0;
 }
 
+const char *retroplore_mx4sio_path(const char *dvd, int *slot)
+{
+    size_t len;
+
+    if (!dvd || !slot)
+        return NULL;
+    *slot = -1;
+    if (ascii_strncasecmp(dvd, "mx4sio:", 7) == 0)
+        dvd += 7;
+    else if (ascii_strncasecmp(dvd, "mass:", 5) == 0)
+        dvd += 5;
+    else if (ascii_strncasecmp(dvd, "mass", 4) == 0 && is_ascii_digit(dvd[4]) && dvd[5] == ':') {
+        *slot = dvd[4] - '0';
+        dvd += 6;
+    }
+
+    while (*dvd == '/' || *dvd == '\\')
+        dvd++;
+    len = strlen(dvd);
+    if (strchr(dvd, ':') || len <= 4u || ascii_strcasecmp(dvd + len - 4u, ".iso") != 0)
+        return NULL;
+    return dvd;
+}
+
 static int parse_single_flag(const char *arg, retroplore_opts_t *out, char *errbuf, size_t errlen)
 {
     if (strncmp(arg, "-bsd=", 5) == 0) {
@@ -704,8 +728,10 @@ static int parse_single_flag(const char *arg, retroplore_opts_t *out, char *errb
             out->bsd = BSD_ATA;
         else if (strcmp(v, "smb") == 0)
             out->bsd = BSD_SMB;
+        else if (strcmp(v, "mx4sio") == 0)
+            out->bsd = BSD_MX4SIO;
         else {
-            set_err(errbuf, errlen, "invalid -bsd= '%s' (expected usb, ata, or smb)", v);
+            set_err(errbuf, errlen, "invalid -bsd= '%s' (expected usb, ata, smb, or mx4sio)", v);
             return -1;
         }
         return 0;
@@ -774,6 +800,13 @@ static int parse_single_flag(const char *arg, retroplore_opts_t *out, char *errb
     if (strncmp(arg, "-coredir=", 9) == 0) {
         if (arg[9] == '\0' || copy_bounded(out->coredir, sizeof(out->coredir), arg + 9) != 0) {
             set_err(errbuf, errlen, "invalid or oversized -coredir= path");
+            return -1;
+        }
+        return 0;
+    }
+    if (strncmp(arg, "-moddir=", 8) == 0) {
+        if (arg[8] == '\0' || copy_bounded(out->moddir, sizeof(out->moddir), arg + 8) != 0) {
+            set_err(errbuf, errlen, "invalid or oversized -moddir= path");
             return -1;
         }
         return 0;
@@ -928,7 +961,33 @@ static int parse_single_flag(const char *arg, retroplore_opts_t *out, char *errb
 static int validate_opts(retroplore_opts_t *out, char *errbuf, size_t errlen)
 {
     if (out->bsd == BSD_NONE) {
-        set_err(errbuf, errlen, "-bsd=usb|ata|smb is required");
+        set_err(errbuf, errlen, "-bsd=usb|ata|smb|mx4sio is required");
+        return -1;
+    }
+
+    if (out->bsd == BSD_MX4SIO) {
+        int slot;
+
+        if (!retroplore_mx4sio_path(out->dvd, &slot) || out->is_ul || out->lba_count != 0) {
+            set_err(errbuf, errlen, "-bsd=mx4sio requires an ISO -dvd= path (no -ul or -lba=)");
+            return -1;
+        }
+        if (out->mc0[0] || out->mc1[0]) {
+            set_err(errbuf, errlen, "-bsd=mx4sio requires physical save cards; VMC options are unsupported");
+            return -1;
+        }
+        if (out->hdpro) {
+            set_err(errbuf, errlen, "-hdpro requires -bsd=ata");
+            return -1;
+        }
+        if (!out->moddir[0] || out->coredir[0]) {
+            set_err(errbuf, errlen, "-bsd=mx4sio requires -moddir= and the bundled core (no -coredir=)");
+            return -1;
+        }
+        return 0;
+    }
+    if (out->moddir[0]) {
+        set_err(errbuf, errlen, "-moddir= requires -bsd=mx4sio");
         return -1;
     }
 

@@ -5,7 +5,8 @@
 <table class="matrix" data-sortable>
 <thead><tr><th>Flag</th><th>Default</th><th>Notes</th></tr></thead>
 <tbody>
-<tr><td><code>-bsd=usb|ata|smb</code></td><td>Required</td><td>Selects storage backend family (<code>BSD_USB</code>, <code>BSD_ATA</code>, <code>BSD_SMB</code>).</td></tr>
+<tr><td><code>-bsd=usb|ata|smb|mx4sio</code></td><td>Required</td><td>Selects the game storage backend. <code>mx4sio</code> is experimental.</td></tr>
+<tr><td><code>-moddir=&lt;path&gt;</code></td><td>Required for MX4SIO</td><td>Directory containing <code>mx4sio_bd_mini.irx</code> on <code>host:</code>, <code>mass:</code> (or <code>mass0:</code> through <code>mass9:</code>), <code>mc0:</code>, or <code>mc1:</code>. See the <a href="getting-started.html#mx4sio-example">MX4SIO example</a>.</td></tr>
 <tr><td><code>-dvd=&lt;path&gt;</code></td><td>Empty</td><td>ISO path, <code>hdl:&lt;partition&gt;</code>, or SMB share path (max 255 bytes).</td></tr>
 <tr><td><code>-elf=&lt;startup&gt;</code></td><td>Auto-probed</td><td>Startup executable (max 63 bytes). Normalized to <code>cdrom0:\&lt;path&gt;;1</code>.</td></tr>
 <tr><td><code>-core=093|093plus</code></td><td><code>093plus</code></td><td>Selects embedded OPL <code>0.9.3</code> or OPL <code>0.9.3+</code> core.</td></tr>

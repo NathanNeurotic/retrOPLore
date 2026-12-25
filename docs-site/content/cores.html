@@ -6,10 +6,10 @@
 <thead><tr><th>Attribute</th><th><code>093plus</code> (Default)</th><th><code>093</code></th></tr></thead>
 <tbody>
 <tr><td>Upstream commit</td><td><code>3dca735ec</code> (May 2020, final pre-newlib)</td><td><code>d3cf63262</code> (Oct 2015, v0.9.3 release)</td></tr>
-<tr><td><code>ps2.yaml</code> targets</td><td>20 targets (<code>eecore_093plus</code> + 19 IRXs)</td><td>15 targets (<code>eecore_093</code> + 14 IRXs)</td></tr>
+<tr><td><code>ps2.yaml</code> targets</td><td>21 targets (<code>eecore_093plus</code> + 20 IRXs)</td><td>16 targets (<code>eecore_093</code> + 15 IRXs)</td></tr>
 <tr><td>Build options</td><td><code>VMC + GSM + CHEAT</code> (no <code>IGS</code>/<code>PADEMU</code>)</td><td><code>VMC + GSM + CHEAT</code> (no <code>IGS</code>)</td></tr>
-<tr><td><code>_ftext</code> / <code>_end_bss</code></td><td><code>0x00088000</code> / <code>0x0009597c</code> (55,676 B)</td><td><code>0x00088000</code> / <code>0x000959fc</code> (55,804 B)</td></tr>
-<tr><td>Stack headroom</td><td><code>0x00001684</code> (5,764 B to <code>0x00097000</code>)</td><td><code>0x00001604</code> (5,636 B to <code>0x00097000</code>)</td></tr>
+<tr><td><code>_ftext</code> / <code>_end_bss</code></td><td><code>0x00088000</code> / <code>0x000959fc</code> (55,804 B)</td><td><code>0x00088000</code> / <code>0x000959fc</code> (55,804 B)</td></tr>
+<tr><td>Stack headroom</td><td><code>0x00001604</code> (5,636 B to <code>0x00097000</code>)</td><td><code>0x00001604</code> (5,636 B to <code>0x00097000</code>)</td></tr>
 <tr><td>Low EE RAM wipe</td><td><code>0x00084000..0x00100000</code></td><td><code>0x00082000..0x00100000</code></td></tr>
 <tr><td>SPU reset</td><td>External <code>resetspu.irx</code></td><td>Inline in <code>ee_core/src/spu.c</code></td></tr>
 <tr><td>IOP helpers</td><td><code>cleareffects</code>, <code>apemodpatch</code>, <code>f2techioppatch</code>, <code>iremsndpatch</code></td><td>None</td></tr>
@@ -26,7 +26,7 @@
 <pre class="tree">0x00000000 - 0x00081FFF   EE Kernel &amp; Syscalls
 0x00082000 - 0x00087FFF   Wiped before handoff (093 from 0x00082000; 093plus from 0x00084000)
 0x00088000 - 0x000959FC   eecore_093plus / eecore_093 (.text .. _end_bss)
-0x0009597C - 0x00097000   ee_core stack (5,764 B / 5,636 B; linker ASSERT(_stack_size &gt;= 0xC00))
+0x000959FC - 0x00097000   ee_core stack (5,636 B on each core; linker ASSERT(_stack_size &gt;= 0xC00))
 0x00097000 - 0x00FFFFFF   ModuleStorage (default)
 0x01000000 - 0x0113B68C   retrOPLore.elf bootstrap (ASSERT(_end &lt; 0x01C00000))
 0x01C00000 - (RAM - 16K)  Mode 7 High ModuleStorage (-gc=7)

@@ -57,6 +57,11 @@ struct cdvdman_settings_smb cdvdman_settings = {
       "",
       "GUEST",
       ""}}};
+#elif defined(BDM_DRIVER)
+#include "bdm_settings.h"
+struct cdvdman_settings_bdm cdvdman_settings = {
+    .common = {0x69, 0x69, 0x1234, 0x39393939, "B00BS", {0}},
+};
 #elif USB_DRIVER
 struct cdvdman_settings_usb cdvdman_settings = {
     {0x69, 0x69,

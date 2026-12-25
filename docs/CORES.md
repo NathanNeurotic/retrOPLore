@@ -8,11 +8,11 @@
 | --- | --- | --- |
 | Upstream repo | `Open-PS2-Loader` | `Open-PS2-Loader` |
 | Upstream commit | `3dca735ec` (May 2020, pre-newlib) | `d3cf63262` (Oct 2015, v0.9.3) |
-| `ps2.yaml` targets | 20 targets (`eecore_093plus` + 19 IRXs) | 15 targets (`eecore_093` + 14 IRXs) |
+| `ps2.yaml` targets | 21 targets (`eecore_093plus` + 20 IRXs) | 16 targets (`eecore_093` + 15 IRXs) |
 | Compile flags | `VMC + GSM + CHEAT` (`IGS`/`PADEMU` omitted) | `VMC + GSM + CHEAT` (`IGS` omitted) |
 | `ee_core` `_ftext` | `0x00088000` | `0x00088000` |
-| `ee_core` `_end_bss` | `0x0009597c` (`55,676` bytes used) | `0x000959fc` (`55,804` bytes used) |
-| `ee_core` `_stack_size` | `0x00001684` (`5,764` bytes to `0x00097000`) | `0x00001604` (`5,636` bytes to `0x00097000`) |
+| `ee_core` `_end_bss` | `0x000959fc` (`55,804` bytes used) | `0x000959fc` (`55,804` bytes used) |
+| `ee_core` `_stack_size` | `0x00001604` (`5,636` bytes to `0x00097000`) | `0x00001604` (`5,636` bytes to `0x00097000`) |
 | Low EE RAM wipe | `0x00084000`..`0x00100000` | `0x00082000`..`0x00100000` |
 | SPU reset | External `resetspu.irx` | Inline in `ee_core/src/spu.c` |
 | IOP pre-wipe helper | `cleareffects.irx` executed before wipe | None |
@@ -31,10 +31,10 @@
 ```text
 0x00000000 - 0x00081FFF   EE Kernel & Syscalls
 0x00082000 - 0x00087FFF   Wiped before handoff (093 wipes from 0x00082000; 093plus from 0x00084000)
-0x00088000 - 0x000959FC   eecore_093plus / eecore_093 (.text .. .bss; 0x0009597C / 0x000959FC)
-0x0009597C - 0x00097000   ee_core stack (5,764 B on 093plus, 5,636 B on 093; ASSERT(_stack_size >= 0xC00))
+0x00088000 - 0x000959FC   eecore_093plus / eecore_093 (.text .. .bss)
+0x000959FC - 0x00097000   ee_core stack (5,636 B on each core; ASSERT(_stack_size >= 0xC00))
 0x00097000 - 0x00FFFFFF   ModuleStorage (default; up to 0x01000000)
-0x01000000 - 0x0113B68C   retrOPLore.elf bootstrap (.text .. _end; ASSERT(_end < 0x01C00000))
+0x01000000 - _end        retrOPLore.elf bootstrap (ASSERT(_end < 0x01C00000))
 0x01C00000 - (RAM - 16K)  Mode 7 High ModuleStorage (-gc=7)
 0x01FC7000                093plus special ModuleStorage for SLUS_209.77 & SLPM_656.32
 ```
@@ -49,15 +49,15 @@ Because `retrOPLore.elf` links at `0x01000000` and asserts `_end < 0x01C00000`, 
 - `cores/shared/IOPRP.img` (244 bytes on disk; SHA-1 `ba958d63766435bbbadc5452f75f807d5dc6e287`). `retroplore_patch_ioprp()` replaces `CDVDMAN`, `CDVDFSV`, and `EESYNC` entries while preserving other ROMDIR entries and 16-byte alignment padding.
 - `usbd.irx` from PS2SDK (export slots #4, #6, #7, #9, #10, #11, #12 match legacy `device-usb.c`).
 
-### `093` Core Binaries (15 targets)
+### `093` Core Binaries (16 targets)
 - `eecore_093` (`ee_core.elf`)
-- `usb_cdvdman_093`, `hdd_cdvdman_093`, `hdd_hdpro_cdvdman_093`, `smb_cdvdman_093`
+- `usb_cdvdman_093`, `bdm_cdvdman_093`, `hdd_cdvdman_093`, `hdd_hdpro_cdvdman_093`, `smb_cdvdman_093`
 - `cdvdfsv_093`, `udnl_093`, `imgdrv_093`, `eesync_093`
 - `usb_mcemu_093`, `hdd_mcemu_093`, `smb_mcemu_093`
 - `smstcpip_093`, `smap_ingame_093`, `smbinit_093`
 
-### `093plus` Core Binaries (20 targets)
-- All 15 equivalents (`*_093plus`) plus:
+### `093plus` Core Binaries (21 targets)
+- All 16 equivalents (`*_093plus`) plus:
   - `resetspu_093plus` (`resetspu.irx`, loaded after `imgdrv.irx`)
   - `cleareffects_093plus` (`cleareffects.irx`, executed on IOP before low-RAM wipe)
   - `iremsndpatch_093plus` (`iremsndpatch.irx`, loaded for `SLUS_205.61`, `SLES_513.01`, `SLPS_251.13`)
@@ -65,6 +65,10 @@ Because `retrOPLore.elf` links at `0x01000000` and asserts `_end < 0x01C00000`, 
   - `f2techioppatch_093plus` (`f2techioppatch.irx`, loaded for `SLUS_204.13`, `SLES_504.46`, `SLES_506.08`)
 
 ---
+
+## External MX4SIO Transport
+
+With `-bsd=mx4sio`, the loader stages `mx4sio_bd_mini.irx` from `-moddir=` before resolving the ISO. It passes the selected raw device ID, driver name, start LBA, and disc size to the profile's `bdm_cdvdman`. That module provides the BDM callbacks. The EE core loads the staged transport after each IOP reset. Both profiles use their original `USB_MODE` argument so the argument format stays the same.
 
 ## `ee_core` `argv` Wire ABI
 

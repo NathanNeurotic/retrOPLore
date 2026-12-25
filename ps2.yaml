@@ -2,7 +2,7 @@ project: retroplore
 
 targets:
   # =========================================================================
-  # OPL 0.9.3 (tag 0.9.3, commit d3cf63262) - 15 core targets
+  # OPL 0.9.3 (tag 0.9.3, commit d3cf63262) - 16 core targets
   # =========================================================================
   - name: eecore_093
     type: ee
@@ -23,7 +23,7 @@ targets:
       - cores/093/ee_core/src/gsm_api.c
       - cores/093/ee_core/src/cheat_engine.S
       - cores/093/ee_core/src/cheat_api.c
-    include_dirs: [cores/093/ee_core/include, cores/093/ee_core]
+    include_dirs: [cores/093/ee_core/include, cores/093/ee_core, loader/include]
     headers: [patches, cdvd, filexio, ps2ips, pad, mc, poweroff]
     defines: [VMC, GSM, CHEAT]
     cflags: [-std=gnu89, -fcommon, -Wall]
@@ -44,6 +44,20 @@ targets:
     include_dirs: [cores/093/modules/iopcore/cdvdman/, cores/093/modules/iopcore/common]
     headers: &iop_headers [common, startup, stdio, ioman, iomanx, intrman, excepman, loadcore, sysmem, sysclib, threadman, timrman, dmacman, heaplib, sifcmd, sifman, modload, cdvd, dev9, smap, netman, ps2ip-nm, bdm, usbd, sio2man, padman, mcman, secrman, sior, atad, libsd, spu2, vblank, ioptrap, poweroff, filexio, iopmgr, ioprpgen, cdvdfsv, ssbusc]
     defines: [USB_DRIVER, VMC_DRIVER]
+    imports_lst: cores/093/modules/iopcore/cdvdman/imports.lst
+    exports_tab: cores/093/modules/iopcore/cdvdman/exports.tab
+
+  - name: bdm_cdvdman_093
+    type: iop
+    sources:
+      - cores/093/modules/iopcore/cdvdman/cdvdman.c
+      - cores/093/modules/iopcore/cdvdman/streaming.c
+      - cores/093/modules/iopcore/cdvdman/ioplib_util.c
+      - cores/093/modules/iopcore/cdvdman/smsutils.s
+      - cores/shared/device-bdm.c
+    include_dirs: [cores/093/modules/iopcore/cdvdman, cores/093/modules/iopcore/common, cores/shared, loader/include]
+    headers: *iop_headers
+    defines: [BDM_DRIVER]
     imports_lst: cores/093/modules/iopcore/cdvdman/imports.lst
     exports_tab: cores/093/modules/iopcore/cdvdman/exports.tab
 
@@ -223,7 +237,7 @@ targets:
     imports_lst: cores/093/modules/iopcore/eesync/imports.lst
 
   # =========================================================================
-  # OPL 0.9.3+ (pre-newlib, commit 3dca735ec) - 20 core targets
+  # OPL 0.9.3+ (pre-newlib, commit 3dca735ec) - 21 core targets
   # =========================================================================
   - name: eecore_093plus
     type: ee
@@ -245,7 +259,7 @@ targets:
       - cores/093plus/ee_core/src/dve_reg.S
       - cores/093plus/ee_core/src/cheat_engine.S
       - cores/093plus/ee_core/src/cheat_api.c
-    include_dirs: [cores/093plus/ee_core/include, cores/093plus/ee_core]
+    include_dirs: [cores/093plus/ee_core/include, cores/093plus/ee_core, loader/include]
     headers: [patches, cdvd, filexio, ps2ips, pad, mc, poweroff]
     cflags: [-fcommon, -Wall]
     libs: [patches, kernel, gcc]
@@ -265,6 +279,20 @@ targets:
     include_dirs: [cores/093plus/modules/iopcore/cdvdman/, cores/093plus/modules/iopcore/common]
     headers: *iop_headers
     defines: [USB_DRIVER]
+    imports_lst: cores/093plus/modules/iopcore/cdvdman/imports.lst
+    exports_tab: cores/093plus/modules/iopcore/cdvdman/exports.tab
+
+  - name: bdm_cdvdman_093plus
+    type: iop
+    sources:
+      - cores/093plus/modules/iopcore/cdvdman/cdvdman.c
+      - cores/093plus/modules/iopcore/cdvdman/streaming.c
+      - cores/093plus/modules/iopcore/cdvdman/ioplib_util.c
+      - cores/093plus/modules/iopcore/cdvdman/smsutils.s
+      - cores/shared/device-bdm.c
+    include_dirs: [cores/093plus/modules/iopcore/cdvdman, cores/093plus/modules/iopcore/common, cores/shared, loader/include]
+    headers: *iop_headers
+    defines: [BDM_DRIVER]
     imports_lst: cores/093plus/modules/iopcore/cdvdman/imports.lst
     exports_tab: cores/093plus/modules/iopcore/cdvdman/exports.tab
 
@@ -511,6 +539,7 @@ targets:
     embed_irx:
       - eecore_093
       - usb_cdvdman_093
+      - bdm_cdvdman_093
       - hdd_cdvdman_093
       - hdd_hdpro_cdvdman_093
       - smb_cdvdman_093
@@ -526,6 +555,7 @@ targets:
       - eesync_093
       - eecore_093plus
       - usb_cdvdman_093plus
+      - bdm_cdvdman_093plus
       - hdd_cdvdman_093plus
       - hdd_hdpro_cdvdman_093plus
       - smb_cdvdman_093plus
