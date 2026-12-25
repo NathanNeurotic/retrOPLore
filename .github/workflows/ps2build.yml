@@ -48,39 +48,25 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PS2BUILD_HOME: ${{ github.workspace }}/.ps2build
-      GODEBUG: http2client=0
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Resolve latest ps2build manifest version
-        id: manifest
-        run: |
-          set -euo pipefail
-          curl -sSfL https://raw.githubusercontent.com/ps2build/manifest/main/latest.json -o "${RUNNER_TEMP}/ps2build-latest.json"
-          tag="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["components"]["ps2build"]["tag"])' "${RUNNER_TEMP}/ps2build-latest.json")"
-          key="$(sha256sum "${RUNNER_TEMP}/ps2build-latest.json" | cut -c1-16)"
-          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
-          echo "key=${key}" >> "${GITHUB_OUTPUT}"
-
-      - name: Restore ps2build SDK cache
+      - name: Restore the SDK
+        id: sdk
         uses: actions/cache@v4
         with:
           path: ${{ env.PS2BUILD_HOME }}
-          key: ps2build-gcc-${{ runner.os }}-${{ steps.manifest.outputs.key }}
-          restore-keys: ps2build-gcc-${{ runner.os }}-
+          key: ps2build-sdk-${{ runner.os }}-${{ hashFiles('.github/ps2build-sdk.txt', 'tools/ps2build_sdk.sh') }}
 
-      - name: Install or update ps2build SDK
-        run: |
-          set -euo pipefail
-          mkdir -p "${PS2BUILD_HOME}"
-          ver="${{ steps.manifest.outputs.tag }}"
-          if ! "${PS2BUILD_HOME}/ps2build" --version 2>/dev/null | grep -qx "ps2build ${ver}"; then
-            curl -sSfL "https://github.com/ps2build/ps2build/releases/download/${ver}/ps2build-${ver}-linux-amd64" -o "${PS2BUILD_HOME}/ps2build"
-            chmod +x "${PS2BUILD_HOME}/ps2build"
-          fi
-          echo "${PS2BUILD_HOME}" >> "${GITHUB_PATH}"
-          "${PS2BUILD_HOME}/ps2build" update
+      - name: Install the SDK
+        if: steps.sdk.outputs.cache-hit != 'true'
+        env:
+          PS2BUILD_SDK_TOKEN: ${{ secrets.PS2BUILD_MIRROR_TOKEN }}
+        run: sh tools/ps2build_sdk.sh "${PS2BUILD_HOME}"
+
+      - name: Put the SDK on PATH
+        run: echo "${PS2BUILD_HOME}" >> "${GITHUB_PATH}"
 
       - name: Build all 35 core targets and retrOPLore.elf
         run: |
